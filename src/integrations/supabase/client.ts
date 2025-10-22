@@ -2,8 +2,21 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-const SUPABASE_URL = "https://xjsbnhbjixyoyqxhihdd.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhqc2JuaGJqaXh5b3lxeGhpaGRkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjA5NDQ0MjksImV4cCI6MjA3NjUyMDQyOX0.3xZLc7c1hUXRWNJaz3q_ZwA-3feGMKWE3R8xCpdMEQA";
+// Read configuration from Vite environment variables
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const SUPABASE_PUBLISHABLE_KEY = import.meta.env
+  .VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+
+if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
+  const missing: string[] = [];
+  if (!SUPABASE_URL) missing.push('VITE_SUPABASE_URL');
+  if (!SUPABASE_PUBLISHABLE_KEY) missing.push('VITE_SUPABASE_PUBLISHABLE_KEY');
+  throw new Error(
+    `Missing required Supabase env vars: ${missing.join(
+      ', '
+    )}. Set them in your environment or .env file.`
+  );
+}
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
