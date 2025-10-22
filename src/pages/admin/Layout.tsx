@@ -106,7 +106,9 @@ const AdminLayout = () => {
           <div className="text-sm text-muted-foreground">Admin</div>
           <div className="ml-auto">
             <Button size="sm" asChild>
-              <a href="/">View Site</a>
+              <a href={typeof window !== 'undefined' ? `${window.location.protocol}//shreejiproperty.com/` : '/'}>
+                View Site
+              </a>
             </Button>
           </div>
         </div>
