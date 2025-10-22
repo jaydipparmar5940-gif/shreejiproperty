@@ -85,8 +85,8 @@ const Footer = () => {
                 <MapPin className="h-5 w-5 text-primary mt-1" />
                 <div>
                   <p className="text-secondary-foreground/80">
-                    At Valndapura, Tarapur,<br />
-                    Anand, Gujarat 388180
+                    Tarapur, Anand,<br />
+                    Gujarat 388180
                   </p>
                 </div>
               </li>
