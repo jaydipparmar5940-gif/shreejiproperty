@@ -7,10 +7,12 @@ import Index from "./pages/Index";
 import PropertyDetail from "./pages/PropertyDetail";
 import NotFound from "./pages/NotFound";
 import Auth from "./pages/Auth";
+import Properties from "./pages/Properties";
 import AdminLayout from "./pages/admin/Layout";
 import AdminDashboard from "./pages/admin/Dashboard";
 import PropertiesList from "./pages/admin/PropertiesList";
 import PropertyForm from "./pages/admin/PropertyForm";
+import AdminSubdomainRedirect from "./components/AdminSubdomainRedirect";
 
 const queryClient = new QueryClient();
 
@@ -20,8 +22,10 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <AdminSubdomainRedirect />
         <Routes>
           <Route path="/" element={<Index />} />
+          <Route path="/properties" element={<Properties />} />
           <Route path="/property/:id" element={<PropertyDetail />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/admin" element={<AdminLayout />}>
