@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { Building2, Phone, Mail } from "lucide-react";
+import { Phone } from "lucide-react";
 import { Link } from "react-router-dom";
+import logo from "@/assets/shreeji-logo.png";
 
 const Navbar = () => {
   return (
@@ -8,13 +9,11 @@ const Navbar = () => {
       <div className="container mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 group">
-            <div className="bg-gradient-hero p-2 rounded-lg shadow-gold">
-              <Building2 className="h-6 w-6 text-primary-foreground" />
-            </div>
+          <Link to="/" className="flex items-center gap-3 group">
+            <img src={logo} alt="Shreeji Property" className="h-12 w-auto" />
             <div>
-              <h1 className="text-xl font-bold text-secondary">Shreeji Properties</h1>
-              <p className="text-xs text-muted-foreground">Premium Land Brokerage</p>
+              <h1 className="text-xl font-bold text-secondary">Shreeji Property</h1>
+              <p className="text-xs text-muted-foreground">Property Dealer</p>
             </div>
           </Link>
 
@@ -37,9 +36,9 @@ const Navbar = () => {
           {/* Contact Info & CTA */}
           <div className="flex items-center gap-4">
             <div className="hidden lg:flex items-center gap-4 text-sm">
-              <a href="tel:+919876543210" className="flex items-center gap-2 text-muted-foreground hover:text-primary transition-smooth">
+              <a href="tel:+918849293094" className="flex items-center gap-2 text-muted-foreground hover:text-primary transition-smooth">
                 <Phone className="h-4 w-4" />
-                <span>+91 98765 43210</span>
+                <span>+91 8849293094</span>
               </a>
             </div>
             <Button variant="hero" size="sm">

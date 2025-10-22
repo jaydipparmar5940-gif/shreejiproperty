@@ -1,4 +1,5 @@
-import { Building2, Phone, Mail, MapPin, Facebook, Twitter, Instagram, Linkedin } from "lucide-react";
+import { Phone, Mail, MapPin, Facebook, Twitter, Instagram, Linkedin } from "lucide-react";
+import logo from "@/assets/shreeji-logo.png";
 
 const Footer = () => {
   return (
@@ -8,17 +9,15 @@ const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
           {/* Company Info */}
           <div className="col-span-1 md:col-span-2">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="bg-gradient-hero p-2 rounded-lg shadow-gold">
-                <Building2 className="h-6 w-6 text-primary-foreground" />
-              </div>
+            <div className="flex items-center gap-3 mb-4">
+              <img src={logo} alt="Shreeji Property" className="h-16 w-auto" />
               <div>
-                <h3 className="text-xl font-bold">Shreeji Properties</h3>
-                <p className="text-sm text-secondary-foreground/80">Premium Land Brokerage</p>
+                <h3 className="text-xl font-bold">Shreeji Property</h3>
+                <p className="text-sm text-secondary-foreground/80">Property Dealer</p>
               </div>
             </div>
             <p className="text-secondary-foreground/80 mb-6 max-w-md">
-              Your trusted partner for premium land investments across India. We specialize in agricultural, 
+              Your trusted partner for premium land investments. We specialize in agricultural, 
               commercial, and industrial land transactions with complete documentation support.
             </p>
             {/* Social Links */}
@@ -72,22 +71,22 @@ const Footer = () => {
               <li className="flex items-start gap-3">
                 <Phone className="h-5 w-5 text-primary mt-1" />
                 <div>
-                  <p className="text-secondary-foreground/80">+91 98765 43210</p>
-                  <p className="text-secondary-foreground/80">+91 98765 43211</p>
+                  <p className="text-secondary-foreground/80">+91 8849293094</p>
+                  <p className="text-sm text-secondary-foreground/60">Mayur Parmar</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
                 <Mail className="h-5 w-5 text-primary mt-1" />
                 <div>
-                  <p className="text-secondary-foreground/80">info@shreejiproperties.com</p>
+                  <p className="text-secondary-foreground/80">Shreejiproperty515@gmail.com</p>
                 </div>
               </li>
               <li className="flex items-start gap-3">
                 <MapPin className="h-5 w-5 text-primary mt-1" />
                 <div>
                   <p className="text-secondary-foreground/80">
-                    Sector 18, Gurgaon,<br />
-                    Haryana 122001, India
+                    At Valndapura, Tarapur,<br />
+                    Anand, Gujarat 388180
                   </p>
                 </div>
               </li>
@@ -98,7 +97,7 @@ const Footer = () => {
         {/* Bottom Bar */}
         <div className="border-t border-secondary-foreground/20 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-secondary-foreground/60 text-sm">
-            © 2025 Shreeji Properties. All rights reserved.
+            © 2025 Shreeji Property. All rights reserved.
           </p>
           <div className="flex gap-6 text-sm">
             <a href="#" className="text-secondary-foreground/60 hover:text-primary transition-smooth">
