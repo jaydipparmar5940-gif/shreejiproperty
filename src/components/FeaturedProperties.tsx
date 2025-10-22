@@ -2,41 +2,53 @@ import PropertyCard from "./PropertyCard";
 import property1 from "@/assets/property-1.jpg";
 import property2 from "@/assets/property-2.jpg";
 import property3 from "@/assets/property-3.jpg";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Database } from "@/integrations/supabase/types";
 
-const properties = [
-  {
-    id: "SP-2510-0001",
-    title: "Premium Agricultural Land with Irrigation",
-    location: "Sonipat, Haryana",
-    area: "5 Acres",
-    price: "₹75 Lakhs",
-    type: "Agricultural",
-    image: property1,
-    status: "New"
-  },
-  {
-    id: "SP-2510-0002",
-    title: "Commercial Plot Near Highway",
-    location: "Greater Noida, UP",
-    area: "2.5 Acres",
-    price: "₹2.5 Crores",
-    type: "Commercial",
-    image: property2,
-    status: "Available"
-  },
-  {
-    id: "SP-2510-0003",
-    title: "Industrial Land Development Ready",
-    location: "Manesar, Haryana",
-    area: "10 Acres",
-    price: "₹8 Crores",
-    type: "Industrial",
-    image: property3,
-    status: "Available"
-  }
-];
+type Property = Database["public"]["Tables"]["properties"]["Row"];
+
+const imageMap: Record<string, string> = {
+  "property-1": property1,
+  "property-2": property2,
+  "property-3": property3,
+};
 
 const FeaturedProperties = () => {
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadProperties();
+  }, []);
+
+  const loadProperties = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("properties")
+        .select("*")
+        .limit(3)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      setProperties(data || []);
+    } catch (error) {
+      console.error("Failed to load properties:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <section className="py-20 bg-muted/30">
+        <div className="container mx-auto px-4 text-center">
+          <p>Loading properties...</p>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="py-20 bg-muted/30">
       <div className="container mx-auto px-4">
@@ -52,23 +64,41 @@ const FeaturedProperties = () => {
 
         {/* Properties Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {properties.map((property) => (
-            <PropertyCard key={property.id} {...property} />
+          {properties.map((property, idx) => (
+            <PropertyCard 
+              key={property.id} 
+              id={property.id}
+              title={property.title}
+              location={property.location}
+              area={property.area}
+              price={property.price}
+              type={property.type}
+              status={property.status}
+              image={imageMap[`property-${idx + 1}`] || property1}
+            />
           ))}
         </div>
 
+        {properties.length === 0 && (
+          <div className="text-center text-muted-foreground">
+            No properties available at the moment.
+          </div>
+        )}
+
         {/* View All Button */}
-        <div className="text-center mt-12">
-          <a 
-            href="/properties" 
-            className="inline-flex items-center gap-2 text-primary hover:text-primary-glow font-semibold transition-smooth"
-          >
-            View All Properties
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-            </svg>
-          </a>
-        </div>
+        {properties.length > 0 && (
+          <div className="text-center mt-12">
+            <a 
+              href="/properties" 
+              className="inline-flex items-center gap-2 text-primary hover:text-primary-glow font-semibold transition-smooth"
+            >
+              View All Properties
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+              </svg>
+            </a>
+          </div>
+        )}
       </div>
     </section>
   );

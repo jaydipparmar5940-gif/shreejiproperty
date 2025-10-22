@@ -9,73 +9,51 @@ import {
   Phone, Mail, Share2, Heart, TrendingUp 
 } from "lucide-react";
 import property1 from "@/assets/property-1.jpg";
-import property2 from "@/assets/property-2.jpg";
-import property3 from "@/assets/property-3.jpg";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Database } from "@/integrations/supabase/types";
 
-// Mock data - would come from API/database in production
-const propertyData: Record<string, any> = {
-  "SP-2510-0001": {
-    id: "SP-2510-0001",
-    title: "Premium Agricultural Land with Irrigation",
-    location: "Sonipat, Haryana",
-    area: "5 Acres",
-    price: "₹75 Lakhs",
-    type: "Agricultural",
-    image: property1,
-    description: "Excellent agricultural land with full irrigation facility, fertile soil, and electricity connection. Perfect for farming or investment purposes.",
-    coordinates: { lat: 28.9845, lng: 77.0152 },
-    features: ["Irrigation System", "Electricity", "Road Access", "Clear Title", "Fertile Soil"],
-    details: {
-      area: "5 Acres (20,234 sq meters)",
-      pricePerAcre: "₹15 Lakhs",
-      facing: "North",
-      ownership: "Freehold",
-      listingDate: "January 2025"
-    }
-  },
-  "SP-2510-0002": {
-    id: "SP-2510-0002",
-    title: "Commercial Plot Near Highway",
-    location: "Greater Noida, UP",
-    area: "2.5 Acres",
-    price: "₹2.5 Crores",
-    type: "Commercial",
-    image: property2,
-    description: "Prime commercial land located near major highway with excellent connectivity. Ideal for commercial development, warehouses, or retail outlets.",
-    coordinates: { lat: 28.4744, lng: 77.5040 },
-    features: ["Highway Frontage", "High Visibility", "Water Connection", "Electricity", "Commercial Zone"],
-    details: {
-      area: "2.5 Acres (10,117 sq meters)",
-      pricePerAcre: "₹1 Crore",
-      facing: "East",
-      ownership: "Freehold",
-      listingDate: "January 2025"
-    }
-  },
-  "SP-2510-0003": {
-    id: "SP-2510-0003",
-    title: "Industrial Land Development Ready",
-    location: "Manesar, Haryana",
-    area: "10 Acres",
-    price: "₹8 Crores",
-    type: "Industrial",
-    image: property3,
-    description: "Large industrial land plot with all necessary approvals and infrastructure. Perfect for manufacturing units, warehouses, or logistics centers.",
-    coordinates: { lat: 28.3626, lng: 76.9385 },
-    features: ["Industrial Zone", "All Approvals", "Three Phase Power", "Wide Roads", "Security"],
-    details: {
-      area: "10 Acres (40,469 sq meters)",
-      pricePerAcre: "₹80 Lakhs",
-      facing: "South",
-      ownership: "Freehold",
-      listingDate: "January 2025"
-    }
-  }
-};
+type Property = Database["public"]["Tables"]["properties"]["Row"];
 
 const PropertyDetail = () => {
   const { id } = useParams<{ id: string }>();
-  const property = id ? propertyData[id] : null;
+  const [property, setProperty] = useState<Property | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (id) {
+      loadProperty(id);
+    }
+  }, [id]);
+
+  const loadProperty = async (propertyId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from("properties")
+        .select("*")
+        .eq("id", propertyId)
+        .maybeSingle();
+
+      if (error) throw error;
+      setProperty(data);
+    } catch (error) {
+      console.error("Failed to load property:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <>
+        <Navbar />
+        <div className="min-h-screen flex items-center justify-center">
+          <p>Loading property...</p>
+        </div>
+        <Footer />
+      </>
+    );
+  }
 
   if (!property) {
     return (
@@ -111,13 +89,16 @@ const PropertyDetail = () => {
               {/* Image Gallery */}
               <div className="relative h-96 md:h-[500px] rounded-2xl overflow-hidden mb-6 shadow-elegant">
                 <img 
-                  src={property.image} 
+                  src={property1} 
                   alt={property.title}
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute top-4 left-4 flex gap-2">
                   <Badge className="bg-primary text-primary-foreground shadow-gold">
                     {property.type}
+                  </Badge>
+                  <Badge className="bg-secondary text-secondary-foreground">
+                    {property.status}
                   </Badge>
                 </div>
                 <div className="absolute top-4 right-4 flex gap-2">
@@ -137,7 +118,7 @@ const PropertyDetail = () => {
                     <div className="flex items-start justify-between mb-2">
                       <h1 className="text-3xl md:text-4xl font-bold">{property.title}</h1>
                       <div className="text-right">
-                        <div className="text-sm text-muted-foreground mb-1">Starting From</div>
+                        <div className="text-sm text-muted-foreground mb-1">Price</div>
                         <div className="text-3xl font-bold text-primary">{property.price}</div>
                       </div>
                     </div>
@@ -157,16 +138,7 @@ const PropertyDetail = () => {
                       </div>
                       <div>
                         <div className="text-sm text-muted-foreground">Total Area</div>
-                        <div className="font-semibold">{property.details.area}</div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <div className="bg-muted p-3 rounded-lg">
-                        <TrendingUp className="h-5 w-5 text-primary" />
-                      </div>
-                      <div>
-                        <div className="text-sm text-muted-foreground">Per Acre</div>
-                        <div className="font-semibold">{property.details.pricePerAcre}</div>
+                        <div className="font-semibold">{property.area}</div>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
@@ -175,62 +147,20 @@ const PropertyDetail = () => {
                       </div>
                       <div>
                         <div className="text-sm text-muted-foreground">Listed</div>
-                        <div className="font-semibold">{property.details.listingDate}</div>
+                        <div className="font-semibold">
+                          {new Date(property.created_at).toLocaleDateString()}
+                        </div>
                       </div>
                     </div>
                   </div>
 
                   {/* Description */}
-                  <div className="mb-8">
-                    <h2 className="text-2xl font-bold mb-4">Description</h2>
-                    <p className="text-muted-foreground leading-relaxed">{property.description}</p>
-                  </div>
-
-                  {/* Features */}
-                  <div className="mb-8">
-                    <h2 className="text-2xl font-bold mb-4">Features & Amenities</h2>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                      {property.features.map((feature: string) => (
-                        <div key={feature} className="flex items-center gap-2 bg-muted p-3 rounded-lg">
-                          <div className="h-2 w-2 bg-primary rounded-full" />
-                          <span className="text-sm font-medium">{feature}</span>
-                        </div>
-                      ))}
+                  {property.description && (
+                    <div className="mb-8">
+                      <h2 className="text-2xl font-bold mb-4">Description</h2>
+                      <p className="text-muted-foreground leading-relaxed">{property.description}</p>
                     </div>
-                  </div>
-
-                  {/* Additional Details */}
-                  <div>
-                    <h2 className="text-2xl font-bold mb-4">Property Details</h2>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="flex justify-between py-3 border-b border-border">
-                        <span className="text-muted-foreground">Facing</span>
-                        <span className="font-medium">{property.details.facing}</span>
-                      </div>
-                      <div className="flex justify-between py-3 border-b border-border">
-                        <span className="text-muted-foreground">Ownership</span>
-                        <span className="font-medium">{property.details.ownership}</span>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Map */}
-              <Card className="shadow-card">
-                <CardContent className="p-8">
-                  <h2 className="text-2xl font-bold mb-4">Location</h2>
-                  <div className="bg-muted rounded-lg h-96 flex items-center justify-center">
-                    <div className="text-center">
-                      <MapPin className="h-12 w-12 text-primary mx-auto mb-4" />
-                      <p className="text-muted-foreground">
-                        Interactive map will be integrated here
-                      </p>
-                      <p className="text-sm text-muted-foreground mt-2">
-                        Coordinates: {property.coordinates.lat}, {property.coordinates.lng}
-                      </p>
-                    </div>
-                  </div>
+                  )}
                 </CardContent>
               </Card>
             </div>

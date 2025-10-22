@@ -1,50 +1,32 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { adminStore } from "@/lib/adminStore";
-import { useEffect } from "react";
-import { Property } from "@/types/property";
+import { useEffect, useState } from "react";
+import { Database } from "@/integrations/supabase/types";
+
+type Property = Database["public"]["Tables"]["properties"]["Row"];
 
 const AdminDashboard = () => {
+  const [stats, setStats] = useState({
+    total: 0,
+    available: 0,
+    sold: 0,
+  });
+
   useEffect(() => {
-    const seed: Omit<Property, "createdAt" | "updatedAt">[] = [
-      {
-        id: "SP-2510-0001",
-        title: "Premium Agricultural Land with Irrigation",
-        location: "Sonipat, Haryana",
-        area: "5 Acres",
-        price: "₹75 Lakhs",
-        type: "Agricultural",
-        status: "New",
-        description: "Seeded from demo data",
-      },
-      {
-        id: "SP-2510-0002",
-        title: "Commercial Plot Near Highway",
-        location: "Greater Noida, UP",
-        area: "2.5 Acres",
-        price: "₹2.5 Crores",
-        type: "Commercial",
-        status: "Available",
-        description: "Seeded from demo data",
-      },
-      {
-        id: "SP-2510-0003",
-        title: "Industrial Land Development Ready",
-        location: "Manesar, Haryana",
-        area: "10 Acres",
-        price: "₹8 Crores",
-        type: "Industrial",
-        status: "Available",
-        description: "Seeded from demo data",
-      },
-    ];
-    adminStore.seedIfEmpty(seed as unknown as Property[]);
+    loadStats();
   }, []);
 
-  const all = adminStore.list();
-  const stats = {
-    total: all.length,
-    available: all.filter((p) => p.status === "Available").length,
-    sold: all.filter((p) => p.status === "Sold").length,
+  const loadStats = async () => {
+    try {
+      const all = await adminStore.list();
+      setStats({
+        total: all.length,
+        available: all.filter((p) => p.status === "Available").length,
+        sold: all.filter((p) => p.status === "Sold").length,
+      });
+    } catch (error) {
+      console.error("Failed to load stats:", error);
+    }
   };
 
   return (

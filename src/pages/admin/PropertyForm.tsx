@@ -1,23 +1,26 @@
 import { z } from "zod";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useParams } from "react-router-dom";
 import { adminStore } from "@/lib/adminStore";
-import { Property, PropertyType, PropertyStatus } from "@/types/property";
+import { Database } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useToast } from "@/hooks/use-toast";
+
+type PropertyType = Database["public"]["Enums"]["property_type"];
+type PropertyStatus = Database["public"]["Enums"]["property_status"];
 
 const schema = z.object({
-  id: z.string().min(5, "ID is required"),
   title: z.string().min(3, "Title is required"),
   location: z.string().min(2, "Location is required"),
   area: z.string().min(1, "Area is required"),
   price: z.string().min(1, "Price is required"),
-  type: z.enum(["Agricultural", "Commercial", "Industrial", "Residential"] as [PropertyType, ...PropertyType[]]),
-  status: z.enum(["Available", "New", "Sold", "Pending"] as [PropertyStatus, ...PropertyStatus[]]),
+  type: z.enum(["Agricultural", "Commercial", "Industrial", "Residential"]),
+  status: z.enum(["Available", "New", "Sold", "Pending"]),
   description: z.string().optional(),
 });
 
@@ -26,11 +29,12 @@ type FormValues = z.infer<typeof schema>;
 const PropertyForm = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      id: "",
       title: "",
       location: "",
       area: "",
@@ -43,10 +47,15 @@ const PropertyForm = () => {
 
   useEffect(() => {
     if (id) {
-      const existing = adminStore.get(id);
+      loadProperty(id);
+    }
+  }, [id]);
+
+  const loadProperty = async (propertyId: string) => {
+    try {
+      const existing = await adminStore.get(propertyId);
       if (existing) {
         form.reset({
-          id: existing.id,
           title: existing.title,
           location: existing.location,
           area: existing.area,
@@ -56,46 +65,63 @@ const PropertyForm = () => {
           description: existing.description ?? "",
         });
       }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: "Failed to load property",
+        variant: "destructive",
+      });
     }
-  }, [id]);
+  };
 
-  const onSubmit = (values: FormValues) => {
-    const payload: Omit<Property, "createdAt" | "updatedAt"> = {
-      id: values.id,
-      title: values.title,
-      location: values.location,
-      area: values.area,
-      price: values.price,
-      type: values.type,
-      status: values.status,
-      description: values.description,
-    };
-
-    if (id) {
-      adminStore.update(id, payload);
-    } else {
-      adminStore.create(payload);
+  const onSubmit = async (values: FormValues) => {
+    setLoading(true);
+    try {
+      if (id) {
+        await adminStore.update(id, {
+          title: values.title,
+          location: values.location,
+          area: values.area,
+          price: values.price,
+          type: values.type,
+          status: values.status,
+          description: values.description,
+        });
+        toast({
+          title: "Success",
+          description: "Property updated successfully",
+        });
+      } else {
+        await adminStore.create({
+          title: values.title,
+          location: values.location,
+          area: values.area,
+          price: values.price,
+          type: values.type,
+          status: values.status,
+          description: values.description,
+        });
+        toast({
+          title: "Success",
+          description: "Property created successfully",
+        });
+      }
+      navigate("/admin/properties");
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save property",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
     }
-    navigate("/admin/properties");
   };
 
   return (
     <div className="max-w-2xl">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <FormField
-            control={form.control}
-            name="id"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Property ID</FormLabel>
-                <FormControl>
-                  <Input placeholder="SP-2510-0004" {...field} disabled={!!id} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
           <FormField
             control={form.control}
             name="title"
@@ -214,7 +240,9 @@ const PropertyForm = () => {
             )}
           />
           <div className="flex gap-2">
-            <Button type="submit">Save</Button>
+            <Button type="submit" disabled={loading}>
+              {loading ? "Saving..." : "Save"}
+            </Button>
             <Button type="button" variant="outline" onClick={() => navigate(-1)}>
               Cancel
             </Button>
