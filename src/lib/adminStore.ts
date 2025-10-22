@@ -55,7 +55,8 @@ export const adminStore = {
       .from("properties")
       .delete()
       .eq("id", id);
-    
-    return !error;
+
+    if (error) throw error;
+    return true;
   },
 };
