@@ -1,4 +1,5 @@
 import { Phone, Mail, MapPin, Facebook, Twitter, Instagram, Linkedin } from "lucide-react";
+import { Link } from "react-router-dom";
 import logo from "@/assets/shreeji-logo.png";
 
 const Footer = () => {
@@ -42,22 +43,40 @@ const Footer = () => {
             <h4 className="text-lg font-semibold mb-4">Quick Links</h4>
             <ul className="space-y-3">
               <li>
-                <a href="/" className="text-secondary-foreground/80 hover:text-primary transition-smooth">
+                <Link to="/" className="text-secondary-foreground/80 hover:text-primary transition-smooth">
                   Home
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/properties" className="text-secondary-foreground/80 hover:text-primary transition-smooth">
+                <Link to="/properties" className="text-secondary-foreground/80 hover:text-primary transition-smooth">
                   Properties
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#about" className="text-secondary-foreground/80 hover:text-primary transition-smooth">
+                <a 
+                  href="/#about" 
+                  onClick={(e) => {
+                    if (window.location.pathname === '/') {
+                      e.preventDefault();
+                      document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
+                    }
+                  }}
+                  className="text-secondary-foreground/80 hover:text-primary transition-smooth"
+                >
                   About Us
                 </a>
               </li>
               <li>
-                <a href="#contact" className="text-secondary-foreground/80 hover:text-primary transition-smooth">
+                <a 
+                  href="/#contact" 
+                  onClick={(e) => {
+                    if (window.location.pathname === '/') {
+                      e.preventDefault();
+                      document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+                    }
+                  }}
+                  className="text-secondary-foreground/80 hover:text-primary transition-smooth"
+                >
                   Contact
                 </a>
               </li>

@@ -41,7 +41,18 @@ const Navbar = () => {
                 <span>+91 8849293094</span>
               </a>
             </div>
-            <Button variant="hero" size="sm">
+            <Button 
+              variant="hero" 
+              size="sm"
+              onClick={() => {
+                const contactSection = document.getElementById('contact');
+                if (contactSection) {
+                  contactSection.scrollIntoView({ behavior: 'smooth' });
+                } else {
+                  window.location.href = '/#contact';
+                }
+              }}
+            >
               List Your Property
             </Button>
           </div>
