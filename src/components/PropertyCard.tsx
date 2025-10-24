@@ -2,6 +2,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MapPin, Maximize2, TrendingUp } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 interface PropertyCardProps {
   id: string;
@@ -15,6 +16,8 @@ interface PropertyCardProps {
 }
 
 const PropertyCard = ({ id, title, location, area, price, type, image, status = "Available" }: PropertyCardProps) => {
+  const { t } = useTranslation();
+  
   return (
     <Link to={`/property/${id}`}>
       <Card className="group overflow-hidden hover:shadow-elegant transition-smooth cursor-pointer border-border">
@@ -31,7 +34,7 @@ const PropertyCard = ({ id, title, location, area, price, type, image, status = 
           {/* Badges */}
           <div className="absolute top-4 left-4 flex gap-2">
             <Badge className="bg-primary text-primary-foreground shadow-gold">
-              {type}
+              {t(`property.type.${type}`)}
             </Badge>
             {status === "New" && (
               <Badge variant="secondary" className="bg-secondary text-secondary-foreground">

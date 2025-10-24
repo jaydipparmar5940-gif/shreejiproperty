@@ -3,6 +3,7 @@ import property1 from "@/assets/property-1.jpg";
 import property2 from "@/assets/property-2.jpg";
 import property3 from "@/assets/property-3.jpg";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { Database } from "@/integrations/supabase/types";
 
@@ -15,6 +16,7 @@ const imageMap: Record<string, string> = {
 };
 
 const FeaturedProperties = () => {
+  const { t } = useTranslation();
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -43,7 +45,7 @@ const FeaturedProperties = () => {
     return (
       <section className="py-20 bg-muted/30">
         <div className="container mx-auto px-4 text-center">
-          <p>Loading properties...</p>
+          <p>{t('featured.loading')}</p>
         </div>
       </section>
     );
@@ -55,10 +57,10 @@ const FeaturedProperties = () => {
         {/* Section Header */}
         <div className="text-center mb-12">
           <h2 className="text-4xl md:text-5xl font-bold mb-4">
-            Featured <span className="text-primary">Properties</span>
+            {t('featured.title')} <span className="text-primary">{t('featured.titleHighlight')}</span>
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Handpicked premium land opportunities with verified documentation and clear titles
+            {t('featured.subtitle')}
           </p>
         </div>
 
@@ -81,7 +83,7 @@ const FeaturedProperties = () => {
 
         {properties.length === 0 && (
           <div className="text-center text-muted-foreground">
-            No properties available at the moment.
+            {t('featured.noProperties')}
           </div>
         )}
 
@@ -92,7 +94,7 @@ const FeaturedProperties = () => {
               href="/properties" 
               className="inline-flex items-center gap-2 text-primary hover:text-primary-glow font-semibold transition-smooth"
             >
-              View All Properties
+              {t('featured.viewAll')}
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
               </svg>

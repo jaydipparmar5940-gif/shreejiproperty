@@ -1,10 +1,11 @@
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, MapPin } from "lucide-react";
+import { Phone } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import heroImage from "@/assets/hero-land.jpg";
 
 const Hero = () => {
+  const { t } = useTranslation();
+  
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
       {/* Background Image with Overlay */}
@@ -22,88 +23,36 @@ const Hero = () => {
         <div className="max-w-4xl mx-auto">
           {/* Heading */}
           <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight">
-            Discover Your Perfect
-            <span className="block bg-gradient-hero bg-clip-text text-transparent">
-              Land Investment
-            </span>
+            {t('hero.title')}
           </h1>
           
-          <p className="text-xl text-white/90 mb-12 max-w-2xl mx-auto">
-            Premium agricultural, commercial, and industrial land opportunities across India
+          <p className="text-xl md:text-2xl text-white/90 mb-6 font-semibold">
+            {t('hero.subtitle')}
           </p>
 
-          {/* Search Box */}
-          <div className="bg-card/95 backdrop-blur-sm rounded-2xl shadow-elegant p-6 md:p-8 max-w-4xl mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              {/* Location */}
-              <div className="md:col-span-1">
-                <Select>
-                  <SelectTrigger className="h-12">
-                    <SelectValue placeholder="Location" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="delhi">Delhi NCR</SelectItem>
-                    <SelectItem value="mumbai">Mumbai</SelectItem>
-                    <SelectItem value="bangalore">Bangalore</SelectItem>
-                    <SelectItem value="pune">Pune</SelectItem>
-                    <SelectItem value="ahmedabad">Ahmedabad</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+          <p className="text-lg text-white/80 mb-12 max-w-2xl mx-auto">
+            {t('hero.description')}
+          </p>
 
-              {/* Property Type */}
-              <div className="md:col-span-1">
-                <Select>
-                  <SelectTrigger className="h-12">
-                    <SelectValue placeholder="Type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="agricultural">Agricultural</SelectItem>
-                    <SelectItem value="commercial">Commercial</SelectItem>
-                    <SelectItem value="industrial">Industrial</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Budget Range */}
-              <div className="md:col-span-1">
-                <Select>
-                  <SelectTrigger className="h-12">
-                    <SelectValue placeholder="Budget" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="0-50">Under ₹50L</SelectItem>
-                    <SelectItem value="50-100">₹50L - ₹1Cr</SelectItem>
-                    <SelectItem value="100-500">₹1Cr - ₹5Cr</SelectItem>
-                    <SelectItem value="500+">₹5Cr+</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Search Button */}
-              <div className="md:col-span-1">
-                <Button variant="hero" className="w-full h-12 text-base" size="lg">
-                  <Search className="h-5 w-5" />
-                  Search
-                </Button>
-              </div>
-            </div>
-
-            {/* Quick Stats */}
-            <div className="grid grid-cols-3 gap-4 mt-8 pt-8 border-t border-border">
-              <div className="text-center">
-                <div className="text-3xl font-bold text-primary">500+</div>
-                <div className="text-sm text-muted-foreground">Properties Listed</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold text-primary">50+</div>
-                <div className="text-sm text-muted-foreground">Cities Covered</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold text-primary">1000+</div>
-                <div className="text-sm text-muted-foreground">Happy Clients</div>
-              </div>
-            </div>
+          {/* CTA Buttons */}
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <Button 
+              variant="hero" 
+              size="lg" 
+              className="text-lg px-8 py-6 shadow-elegant"
+              onClick={() => window.location.href = '/properties'}
+            >
+              {t('hero.cta')}
+            </Button>
+            <Button 
+              variant="outline" 
+              size="lg" 
+              className="text-lg px-8 py-6 bg-white/10 border-white/20 text-white hover:bg-white/20"
+              onClick={() => window.location.href = 'tel:+918849293094'}
+            >
+              <Phone className="h-5 w-5 mr-2" />
+              {t('hero.callUs')}
+            </Button>
           </div>
         </div>
       </div>
