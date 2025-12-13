@@ -39,6 +39,31 @@ const SuperAdminLogin = () => {
         body: JSON.stringify({ email, password }),
       });
 
+      // Check if response is ok before parsing JSON
+      if (!response.ok) {
+        // Try to parse error response
+        let errorData;
+        try {
+          errorData = await response.json();
+        } catch {
+          // If JSON parsing fails, use status-based messages
+          if (response.status === 401) {
+            throw new Error('Invalid email or password. Please check your credentials.');
+          } else if (response.status === 400) {
+            throw new Error('Invalid request. Please check your input.');
+          } else if (response.status === 404) {
+            throw new Error('Service not found. Please contact support.');
+          } else if (response.status >= 500) {
+            throw new Error('Server error. Please try again later.');
+          } else {
+            throw new Error('Request failed. Please try again.');
+          }
+        }
+        
+        // Use error message from server if available
+        throw new Error(errorData.message || `Request failed with status ${response.status}`);
+      }
+
       const data = await response.json();
 
       if (data.success) {
@@ -50,28 +75,44 @@ const SuperAdminLogin = () => {
         });
         navigate('/super-admin');
       } else {
-        throw new Error(data.message);
+        throw new Error(data.message || 'Login failed');
       }
-    } catch (error) {
-      // Fallback to default credentials for demo
-      if (email === DEFAULT_ADMIN.email && password === DEFAULT_ADMIN.password) {
-        localStorage.setItem('adminToken', 'demo-admin-token');
-        localStorage.setItem('adminUser', JSON.stringify({
-          id: 'admin-1',
-          name: DEFAULT_ADMIN.name,
-          email: DEFAULT_ADMIN.email,
-          role: 'super_admin',
-        }));
-        toast({
-          title: "Welcome!",
-          description: "Logged in as Super Admin.",
-        });
-        navigate('/super-admin');
+    } catch (error: any) {
+      console.error('Super Admin Login Error:', error);
+      
+      // Check if it's a network error
+      if (error instanceof TypeError && error.message.includes('fetch')) {
+        // Network error - show fallback for demo credentials
+        if (email === DEFAULT_ADMIN.email && password === DEFAULT_ADMIN.password) {
+          localStorage.setItem('adminToken', 'demo-admin-token');
+          localStorage.setItem('adminUser', JSON.stringify({
+            id: 'admin-1',
+            name: DEFAULT_ADMIN.name,
+            email: DEFAULT_ADMIN.email,
+            role: 'super_admin',
+          }));
+          toast({
+            title: "Welcome!",
+            description: "Logged in as Super Admin (Demo Mode).",
+          });
+          navigate('/super-admin');
+          setIsLoading(false);
+          return;
+        } else {
+          setError('Unable to connect to server. Please check your internet connection.');
+          toast({
+            title: "Connection Error",
+            description: "Unable to reach the server. Please check your connection or try demo credentials.",
+            variant: "destructive",
+          });
+        }
       } else {
-        setError('Invalid email or password');
+        // Show specific error message
+        const errorMessage = error.message || 'Invalid email or password';
+        setError(errorMessage);
         toast({
           title: "Login Failed",
-          description: "Invalid credentials. Try admin@shreeji.com / Admin@123",
+          description: errorMessage,
           variant: "destructive",
         });
       }

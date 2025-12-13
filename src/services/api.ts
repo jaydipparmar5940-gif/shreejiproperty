@@ -32,25 +32,63 @@ class ApiService {
         },
       });
 
-      const data = await response.json();
-
+      // Check if response is ok before parsing JSON
       if (!response.ok) {
+        // Try to parse error response
+        let errorData;
+        try {
+          errorData = await response.json();
+        } catch {
+          // If JSON parsing fails, return status-based error
+          let errorMessage = 'Request failed';
+          if (response.status === 401) {
+            errorMessage = 'Unauthorized. Please check your credentials.';
+          } else if (response.status === 403) {
+            errorMessage = 'Access denied. You do not have permission.';
+          } else if (response.status === 404) {
+            errorMessage = 'Service not found. Please contact support.';
+          } else if (response.status === 429) {
+            errorMessage = 'Too many requests. Please try again later.';
+          } else if (response.status >= 500) {
+            errorMessage = 'Server error. Please try again later.';
+          }
+          
+          return {
+            success: false,
+            message: errorMessage,
+          };
+        }
+        
         return {
           success: false,
-          message: data.message || 'Request failed',
-          errors: data.errors,
+          message: errorData.message || 'Request failed',
+          errors: errorData.errors,
         };
       }
+
+      const data = await response.json();
 
       return {
         success: true,
         data,
       };
-    } catch (error) {
+    } catch (error: any) {
       console.error('API Error:', error);
+      
+      // Provide specific error messages based on error type
+      let errorMessage = 'Network error. Please check your connection.';
+      
+      if (error instanceof TypeError && error.message.includes('fetch')) {
+        errorMessage = 'Unable to reach the server. Please check your internet connection.';
+      } else if (error.name === 'NetworkError') {
+        errorMessage = 'Network error. Please check your connection and try again.';
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
       return {
         success: false,
-        message: 'Network error. Please check your connection.',
+        message: errorMessage,
       };
     }
   }

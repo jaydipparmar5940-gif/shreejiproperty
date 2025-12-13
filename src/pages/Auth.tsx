@@ -49,7 +49,9 @@ const Auth = () => {
       if (isLogin) {
         const response = await apiService.adminLogin(email, password);
         if (!response.success) {
-          throw new Error(response.message || 'Login failed');
+          // Show specific error message from server
+          const errorMsg = response.message || 'Login failed';
+          throw new Error(errorMsg);
         }
         
         // Store token and admin data
@@ -77,9 +79,22 @@ const Auth = () => {
         });
       }
     } catch (error: any) {
+      console.error('Admin Login Error:', error);
+      
+      // Provide user-friendly error messages
+      let errorMessage = 'Login failed. Please check your credentials.';
+      
+      if (error.message) {
+        errorMessage = error.message;
+      } else if (error instanceof TypeError && error.message.includes('fetch')) {
+        errorMessage = 'Unable to reach the server. Please check your internet connection.';
+      } else if (error.name === 'NetworkError' || error.name === 'TypeError') {
+        errorMessage = 'Network error. Please check your connection and try again.';
+      }
+      
       toast({
         title: t('auth.error'),
-        description: error.message || 'Login failed. Please check your credentials.',
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

@@ -105,6 +105,31 @@ const SignIn = () => {
         body: JSON.stringify(body),
       });
 
+      // Check if response is ok before parsing JSON
+      if (!response.ok) {
+        // Try to parse error response
+        let errorData;
+        try {
+          errorData = await response.json();
+        } catch {
+          // If JSON parsing fails, use status-based messages
+          if (response.status === 401) {
+            throw new Error('Invalid email or password. Please check your credentials.');
+          } else if (response.status === 400) {
+            throw new Error('Invalid request. Please check your input.');
+          } else if (response.status === 404) {
+            throw new Error('Service not found. Please contact support.');
+          } else if (response.status >= 500) {
+            throw new Error('Server error. Please try again later.');
+          } else {
+            throw new Error('Request failed. Please try again.');
+          }
+        }
+        
+        // Use error message from server if available
+        throw new Error(errorData.message || `Request failed with status ${response.status}`);
+      }
+
       const data = await response.json();
 
       if (data.success) {
@@ -135,11 +160,23 @@ const SignIn = () => {
           variant: "destructive",
         });
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Auth Error:', error);
+      
+      // Provide user-friendly error messages
+      let errorMessage = "Something went wrong. Please try again.";
+      
+      if (error instanceof TypeError && error.message.includes('fetch')) {
+        errorMessage = "Unable to reach the server. Please check your internet connection.";
+      } else if (error.message) {
+        errorMessage = error.message;
+      } else if (error.name === 'NetworkError' || error.name === 'TypeError') {
+        errorMessage = "Network error. Please check your connection and try again.";
+      }
+      
       toast({
         title: "Error",
-        description: "Unable to connect to server. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -224,6 +261,16 @@ const SignIn = () => {
         body: JSON.stringify({ phone: formData.phone }),
       });
 
+      if (!response.ok) {
+        let errorData;
+        try {
+          errorData = await response.json();
+        } catch {
+          throw new Error('Failed to send OTP. Please try again.');
+        }
+        throw new Error(errorData.message || 'Failed to send OTP');
+      }
+
       const data = await response.json();
       
       if (data.success) {
@@ -233,20 +280,26 @@ const SignIn = () => {
           description: "Check your phone for the verification code",
         });
       } else {
-        // Demo mode
+        throw new Error(data.message || 'Failed to send OTP');
+      }
+    } catch (error: any) {
+      console.error('Send OTP Error:', error);
+      
+      // Check if it's a network error - show demo mode fallback
+      if (error instanceof TypeError && error.message.includes('fetch')) {
         setOtpSent(true);
         toast({
           title: "Demo Mode",
-          description: "OTP sent! Use 123456 for demo.",
+          description: "Unable to connect to server. Use 123456 for demo.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: error.message || 'Failed to send OTP. Please try again.',
+          variant: "destructive",
         });
       }
-    } catch (error) {
-      // Demo mode
-      setOtpSent(true);
-      toast({
-        title: "Demo Mode",
-        description: "OTP sent! Use 123456 for demo.",
-      });
     } finally {
       setIsLoading(false);
     }
@@ -287,6 +340,16 @@ const SignIn = () => {
         }),
       });
 
+      if (!response.ok) {
+        let errorData;
+        try {
+          errorData = await response.json();
+        } catch {
+          throw new Error('Failed to verify OTP. Please try again.');
+        }
+        throw new Error(errorData.message || 'Invalid OTP');
+      }
+
       const data = await response.json();
       
       if (data.success) {
@@ -307,7 +370,13 @@ const SignIn = () => {
           navigate('/');
         }
       } else {
-        // Demo mode
+        throw new Error(data.message || 'Invalid OTP');
+      }
+    } catch (error: any) {
+      console.error('Verify OTP Error:', error);
+      
+      // Check if it's a network error - show demo mode fallback
+      if (error instanceof TypeError && error.message.includes('fetch')) {
         if (otpString === '123456') {
           localStorage.setItem('token', 'demo-token');
           localStorage.setItem('authToken', 'demo-token');
@@ -315,7 +384,7 @@ const SignIn = () => {
           
           toast({
             title: "Success!",
-            description: "Logged in with Phone OTP!",
+            description: "Logged in with Phone OTP (Demo Mode)!",
           });
 
           if (redirectUrl) {
@@ -325,33 +394,17 @@ const SignIn = () => {
           }
         } else {
           toast({
-            title: "Error",
-            description: "Invalid OTP. Use 123456 for demo.",
+            title: "Connection Error",
+            description: "Unable to connect to server. Use 123456 for demo.",
             variant: "destructive",
           });
         }
-      }
-    } catch (error) {
-      // Demo mode
-      if (phoneOtp.join('') === '123456') {
-        localStorage.setItem('token', 'demo-token');
-        localStorage.setItem('authToken', 'demo-token');
-        localStorage.setItem('userType', activeTab);
-        
-        toast({
-          title: "Success!",
-          description: "Logged in with Phone OTP!",
-        });
-
-        if (redirectUrl) {
-          navigate(redirectUrl);
-        } else {
-          navigate('/');
-        }
       } else {
+        // Show specific error message
+        const errorMessage = error.message || 'Invalid OTP. Please try again.';
         toast({
           title: "Error",
-          description: "Invalid OTP. Use 123456 for demo.",
+          description: errorMessage,
           variant: "destructive",
         });
       }
