@@ -13,13 +13,13 @@ const seedData = async () => {
     await mongoose.connect(MONGODB_URI);
     console.log('✅ Connected to MongoDB');
 
-    // Create Super Admin
+    // Create or Update Super Admin
     const existingAdmin = await Admin.findOne({ 
       $or: [
         { email: 'admin@shreeji.com' },
         { email: 'admin@shreejiproperty.com' }
       ]
-    });
+    }).select('+password');
     
     if (!existingAdmin) {
       const superAdmin = new Admin({
@@ -45,8 +45,34 @@ const seedData = async () => {
       console.log('   Email: admin@shreeji.com');
       console.log('   Password: Admin@123');
     } else {
-      console.log('ℹ️  Super Admin already exists');
-      console.log('   Email:', existingAdmin.email);
+      // Update password if needed (ensures it's properly hashed)
+      if (existingAdmin.email === 'admin@shreeji.com' || existingAdmin.email === 'admin@shreejiproperty.com') {
+        // Mark password as modified to trigger pre-save hook
+        existingAdmin.password = 'Admin@123'; // Will be hashed by pre-save hook
+        existingAdmin.markModified('password'); // Ensure Mongoose detects the change
+        existingAdmin.role = 'super_admin';
+        existingAdmin.isActive = true;
+        existingAdmin.loginAttempts = 0; // Reset login attempts
+        existingAdmin.lockUntil = undefined; // Unlock account
+        existingAdmin.permissions = [
+          'manage_listings',
+          'verify_listings',
+          'manage_users',
+          'manage_admins',
+          'view_analytics',
+          'manage_settings',
+          'delete_listings',
+          'feature_listings',
+        ];
+        await existingAdmin.save();
+        console.log('✅ Super Admin password reset');
+        console.log('   Email:', existingAdmin.email);
+        console.log('   Password: Admin@123');
+        console.log('   Role: super_admin');
+      } else {
+        console.log('ℹ️  Super Admin already exists');
+        console.log('   Email:', existingAdmin.email);
+      }
     }
 
     // Create sample listings

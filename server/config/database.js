@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
+import initSuperAdmin from '../utils/initSuperAdmin.js';
 
 dotenv.config();
 
@@ -16,6 +17,9 @@ const connectDB = async (retries = 5, delay = 3000) => {
 
       console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
 
+      // Initialize Super Admin after successful connection
+      await initSuperAdmin();
+
       // Event listeners for runtime
       mongoose.connection.on('error', (err) => {
         console.error('❌ MongoDB connection error:', err.message);
@@ -27,6 +31,10 @@ const connectDB = async (retries = 5, delay = 3000) => {
 
       mongoose.connection.on('reconnected', () => {
         console.log('✅ MongoDB reconnected');
+        // Re-initialize admin on reconnect
+        initSuperAdmin().catch(err => {
+          console.error('Error re-initializing admin:', err.message);
+        });
       });
 
       return conn;
