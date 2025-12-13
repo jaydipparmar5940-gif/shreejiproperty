@@ -26,7 +26,7 @@ dotenv.config();
 
 // Initialize Express app
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 8080;
 
 // Create necessary directories
 const dirs = ['uploads', 'uploads/documents', 'uploads/photos', 'uploads/encrypted', 'uploads/temp', 'logs'];
