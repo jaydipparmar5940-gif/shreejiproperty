@@ -306,4 +306,3 @@ const seedData = async () => {
 };
 
 seedData();
-

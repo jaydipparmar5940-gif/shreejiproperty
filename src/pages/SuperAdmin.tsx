@@ -52,6 +52,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
@@ -133,6 +134,7 @@ const SuperAdmin = () => {
   const [users, setUsers] = useState(demoUsers);
   const [agents, setAgents] = useState(demoAgents);
   const [inquiries, setInquiries] = useState(demoInquiries);
+  const [admins, setAdmins] = useState<any[]>([]);
   
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -142,6 +144,8 @@ const SuperAdmin = () => {
   const [deleteDialog, setDeleteDialog] = useState<{open: boolean; type: string; id: string; name: string}>({
     open: false, type: '', id: '', name: ''
   });
+  const [createAdminDialog, setCreateAdminDialog] = useState(false);
+  const [newAdmin, setNewAdmin] = useState({ name: '', email: '', password: '', phone: '', role: 'admin' });
 
   useEffect(() => {
     const token = localStorage.getItem('adminToken');
@@ -184,6 +188,16 @@ const SuperAdmin = () => {
         if (data.success) setListings(data.listings);
       }
 
+      // Fetch admins
+      const adminsRes = await fetch(`${API_URL}/admin/admins`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      if (adminsRes.ok) {
+        const data = await adminsRes.json();
+        if (data.success) setAdmins(data.admins);
+      }
+
     } catch (error) {
       console.log('Using demo data');
     } finally {
@@ -211,15 +225,34 @@ const SuperAdmin = () => {
     toast({ title: "Featured", description: "Property is now featured on homepage." });
   };
 
-  const handleDeleteItem = () => {
-    if (deleteDialog.type === 'listing') {
+  const handleDeleteItem = async () => {
+    if (deleteDialog.type === 'admin') {
+      try {
+        const token = localStorage.getItem('adminToken');
+        const response = await fetch(`${API_URL}/admin/admins/${deleteDialog.id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await response.json();
+        if (data.success) {
+          setAdmins(prev => prev.filter(a => a.id !== deleteDialog.id));
+          toast({ title: "Deleted", description: `${deleteDialog.name} has been deleted.` });
+        } else {
+          toast({ title: "Error", description: data.message || "Failed to delete admin", variant: "destructive" });
+        }
+      } catch (error) {
+        toast({ title: "Error", description: "Failed to delete admin", variant: "destructive" });
+      }
+    } else if (deleteDialog.type === 'listing') {
       setListings(prev => prev.filter(l => l.id !== deleteDialog.id));
+      toast({ title: "Deleted", description: `${deleteDialog.name} has been deleted.` });
     } else if (deleteDialog.type === 'user') {
       setUsers(prev => prev.filter(u => u.id !== deleteDialog.id));
+      toast({ title: "Deleted", description: `${deleteDialog.name} has been deleted.` });
     } else if (deleteDialog.type === 'agent') {
       setAgents(prev => prev.filter(a => a.id !== deleteDialog.id));
+      toast({ title: "Deleted", description: `${deleteDialog.name} has been deleted.` });
     }
-    toast({ title: "Deleted", description: `${deleteDialog.name} has been deleted.` });
     setDeleteDialog({ open: false, type: '', id: '', name: '' });
   };
 
@@ -235,6 +268,62 @@ const SuperAdmin = () => {
       setAgents(prev => prev.map(a => a.id === id ? { ...a, status: a.status === 'verified' ? 'banned' : 'verified' } : a));
     }
     toast({ title: "Status Updated", description: "User status has been updated." });
+  };
+
+  const handleCreateAdmin = async () => {
+    if (!newAdmin.name || !newAdmin.email || !newAdmin.password) {
+      toast({ title: "Error", description: "Please fill all required fields", variant: "destructive" });
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('adminToken');
+      const response = await fetch(`${API_URL}/admin/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(newAdmin),
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        toast({ title: "Success", description: "Admin created successfully" });
+        setCreateAdminDialog(false);
+        setNewAdmin({ name: '', email: '', password: '', phone: '', role: 'admin' });
+        fetchData();
+      } else {
+        toast({ title: "Error", description: data.message || "Failed to create admin", variant: "destructive" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to create admin", variant: "destructive" });
+    }
+  };
+
+  const handleToggleAdminStatus = async (adminId: string, currentStatus: boolean) => {
+    try {
+      const token = localStorage.getItem('adminToken');
+      // Note: You'll need to add this endpoint to the backend
+      const response = await fetch(`${API_URL}/admin/admins/${adminId}/toggle-status`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ isActive: !currentStatus }),
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        setAdmins(prev => prev.map(a => a.id === adminId ? { ...a, isActive: !currentStatus } : a));
+        toast({ title: "Success", description: `Admin ${!currentStatus ? 'activated' : 'deactivated'}` });
+      } else {
+        toast({ title: "Error", description: data.message || "Failed to update admin", variant: "destructive" });
+      }
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to update admin", variant: "destructive" });
+    }
   };
 
   const formatPrice = (price: number) => {
@@ -264,6 +353,7 @@ const SuperAdmin = () => {
     { id: 'listings', label: 'Listings', icon: Building2, badge: stats.pendingVerification },
     { id: 'users', label: 'Users', icon: Users },
     { id: 'agents', label: 'Agents', icon: Briefcase },
+    { id: 'admins', label: 'Admins', icon: UserCheck },
     { id: 'inquiries', label: 'Inquiries', icon: MessageSquare },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'settings', label: 'Settings', icon: Settings },
@@ -715,6 +805,96 @@ const SuperAdmin = () => {
             </Card>
           )}
 
+          {/* Admins Tab */}
+          {activeTab === 'admins' && (
+            <div className="space-y-6">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <CardTitle>Admin Accounts ({admins.length})</CardTitle>
+                  <Button onClick={() => setCreateAdminDialog(true)}>
+                    <UserCheck className="h-4 w-4 mr-2" /> Create Admin
+                  </Button>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Admin</TableHead>
+                        <TableHead>Role</TableHead>
+                        <TableHead>Phone</TableHead>
+                        <TableHead>Created</TableHead>
+                        <TableHead>Last Login</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {admins.map(adminItem => (
+                        <TableRow key={adminItem.id}>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
+                                <Shield className="h-5 w-5 text-primary" />
+                              </div>
+                              <div>
+                                <p className="font-medium">{adminItem.name}</p>
+                                <p className="text-sm text-muted-foreground">{adminItem.email}</p>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={adminItem.role === 'super_admin' ? 'default' : 'outline'}>
+                              {adminItem.role}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>{adminItem.phone || '-'}</TableCell>
+                          <TableCell>{formatDate(adminItem.createdAt)}</TableCell>
+                          <TableCell>{adminItem.lastLogin ? formatDate(adminItem.lastLogin) : 'Never'}</TableCell>
+                          <TableCell>
+                            <Badge className={adminItem.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}>
+                              {adminItem.isActive ? 'Active' : 'Inactive'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="sm"><MoreVertical className="h-4 w-4" /></Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem><Eye className="h-4 w-4 mr-2" /> View Details</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleToggleAdminStatus(adminItem.id, adminItem.isActive)}>
+                                  <Ban className="h-4 w-4 mr-2" /> {adminItem.isActive ? 'Deactivate' : 'Activate'}
+                                </DropdownMenuItem>
+                                {adminItem.role !== 'super_admin' && (
+                                  <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem 
+                                      className="text-red-600"
+                                      onClick={() => setDeleteDialog({ open: true, type: 'admin', id: adminItem.id, name: adminItem.name })}
+                                    >
+                                      <Trash2 className="h-4 w-4 mr-2" /> Delete
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {admins.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                            No admins found
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
           {/* Agents Tab */}
           {activeTab === 'agents' && (
             <Card>
@@ -903,6 +1083,83 @@ const SuperAdmin = () => {
           )}
         </main>
       </div>
+
+      {/* Create Admin Dialog */}
+      <Dialog open={createAdminDialog} onOpenChange={setCreateAdminDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create New Admin</DialogTitle>
+            <DialogDescription>
+              Create a new admin account with appropriate permissions.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="admin-name">Name *</Label>
+              <Input
+                id="admin-name"
+                value={newAdmin.name}
+                onChange={(e) => setNewAdmin({ ...newAdmin, name: e.target.value })}
+                placeholder="Admin name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="admin-email">Email *</Label>
+              <Input
+                id="admin-email"
+                type="email"
+                value={newAdmin.email}
+                onChange={(e) => setNewAdmin({ ...newAdmin, email: e.target.value })}
+                placeholder="admin@example.com"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="admin-password">Password *</Label>
+              <Input
+                id="admin-password"
+                type="password"
+                value={newAdmin.password}
+                onChange={(e) => setNewAdmin({ ...newAdmin, password: e.target.value })}
+                placeholder="Minimum 8 characters"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="admin-phone">Phone</Label>
+              <Input
+                id="admin-phone"
+                type="tel"
+                value={newAdmin.phone}
+                onChange={(e) => setNewAdmin({ ...newAdmin, phone: e.target.value })}
+                placeholder="Phone number (optional)"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="admin-role">Role</Label>
+              <select
+                id="admin-role"
+                value={newAdmin.role}
+                onChange={(e) => setNewAdmin({ ...newAdmin, role: e.target.value })}
+                className="w-full px-3 py-2 border rounded-lg"
+              >
+                <option value="admin">Admin</option>
+                <option value="moderator">Moderator</option>
+                <option value="viewer">Viewer</option>
+              </select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => {
+              setCreateAdminDialog(false);
+              setNewAdmin({ name: '', email: '', password: '', phone: '', role: 'admin' });
+            }}>
+              Cancel
+            </Button>
+            <Button onClick={handleCreateAdmin}>
+              Create Admin
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteDialog.open} onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}>

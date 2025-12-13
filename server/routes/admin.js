@@ -1,4 +1,5 @@
 import express from 'express';
+import jwt from 'jsonwebtoken';
 import Admin from '../models/Admin.js';
 import PropertyListing from '../models/PropertyListing.js';
 import Inquiry from '../models/Inquiry.js';
@@ -82,10 +83,10 @@ router.post('/login', validateAdminLogin, async (req, res) => {
 
 /**
  * @route   POST /api/admin/register
- * @desc    Register new admin (only super_admin)
- * @access  Private
+ * @desc    Register new admin
+ * @access  Public (if no admins exist) or Private (requires super_admin)
  */
-router.post('/register', verifyToken, checkRole('super_admin'), validateAdminCreate, async (req, res) => {
+router.post('/register', validateAdminCreate, async (req, res) => {
   try {
     const { name, email, password, phone, role, permissions } = req.body;
 
@@ -98,32 +99,106 @@ router.post('/register', verifyToken, checkRole('super_admin'), validateAdminCre
       });
     }
 
-    // Create admin
-    const admin = new Admin({
+    // Check if any admins exist
+    const adminCount = await Admin.countDocuments();
+    const hasAdmins = adminCount > 0;
+
+    // If admins exist, require super_admin authentication
+    if (hasAdmins) {
+      const authHeader = req.headers.authorization;
+      if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({
+          success: false,
+          message: 'Authentication required. Please login as super admin to create new admin accounts.',
+        });
+      }
+
+      try {
+        const token = authHeader.split(' ')[1];
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'shreeji-jwt-secret');
+        const admin = await Admin.findById(decoded.id);
+        
+        if (!admin || admin.role !== 'super_admin' || !admin.isActive) {
+          return res.status(403).json({
+            success: false,
+            message: 'Only super admins can create new admin accounts.',
+          });
+        }
+
+        // Create admin with super_admin approval
+        const newAdmin = new Admin({
+          name,
+          email,
+          password,
+          phone,
+          role: role || 'admin',
+          permissions: permissions || ['manage_listings', 'view_analytics'],
+          createdBy: admin._id,
+        });
+
+        await newAdmin.save();
+
+        return res.status(201).json({
+          success: true,
+          message: 'Admin created successfully',
+          admin: {
+            id: newAdmin._id,
+            name: newAdmin.name,
+            email: newAdmin.email,
+            role: newAdmin.role,
+          },
+        });
+      } catch (authError) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid authentication token. Please login as super admin.',
+        });
+      }
+    }
+
+    // If no admins exist, allow public registration (first admin becomes super_admin)
+    const newAdmin = new Admin({
       name,
       email,
       password,
       phone,
-      role: role || 'admin',
-      permissions: permissions || ['manage_listings', 'view_analytics'],
-      createdBy: req.admin._id,
+      role: 'super_admin', // First admin is super_admin
+      permissions: [
+        'manage_listings',
+        'verify_listings',
+        'manage_users',
+        'manage_admins',
+        'view_analytics',
+        'manage_settings',
+        'delete_listings',
+        'feature_listings',
+      ],
     });
 
-    await admin.save();
+    await newAdmin.save();
 
     res.status(201).json({
       success: true,
-      message: 'Admin created successfully',
+      message: 'Super admin account created successfully',
       admin: {
-        id: admin._id,
-        name: admin.name,
-        email: admin.email,
-        role: admin.role,
+        id: newAdmin._id,
+        name: newAdmin.name,
+        email: newAdmin.email,
+        role: newAdmin.role,
       },
     });
 
   } catch (error) {
     console.error('Register Error:', error);
+    
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map(e => e.message);
+      return res.status(400).json({
+        success: false,
+        message: messages.join(', '),
+      });
+    }
+    
     res.status(500).json({ success: false, message: 'Server error' });
   }
 });
@@ -146,6 +221,42 @@ router.get('/me', verifyToken, async (req, res) => {
       lastLogin: req.admin.lastLogin,
     },
   });
+});
+
+/**
+ * @route   GET /api/admin/admins
+ * @desc    Get all admins (super_admin only)
+ * @access  Private
+ */
+router.get('/admins', verifyToken, checkRole('super_admin'), async (req, res) => {
+  try {
+    const admins = await Admin.find({})
+      .select('-password')
+      .populate('createdBy', 'name email')
+      .sort({ createdAt: -1 });
+
+    res.json({
+      success: true,
+      admins: admins.map(admin => ({
+        id: admin._id,
+        name: admin.name,
+        email: admin.email,
+        phone: admin.phone,
+        role: admin.role,
+        permissions: admin.permissions,
+        isActive: admin.isActive,
+        lastLogin: admin.lastLogin,
+        createdAt: admin.createdAt,
+        createdBy: admin.createdBy ? {
+          name: admin.createdBy.name,
+          email: admin.createdBy.email,
+        } : null,
+      })),
+    });
+  } catch (error) {
+    console.error('Get Admins Error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
 });
 
 /**
@@ -443,6 +554,94 @@ router.put('/inquiries/:id', verifyToken, checkPermission('manage_listings'), va
 
   } catch (error) {
     console.error('Update Inquiry Error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+});
+
+/**
+ * @route   PUT /api/admin/admins/:id/toggle-status
+ * @desc    Toggle admin active status (super_admin only)
+ * @access  Private
+ */
+router.put('/admins/:id/toggle-status', verifyToken, checkRole('super_admin'), validateMongoId, async (req, res) => {
+  try {
+    const { isActive } = req.body;
+    const admin = await Admin.findById(req.params.id);
+    
+    if (!admin) {
+      return res.status(404).json({
+        success: false,
+        message: 'Admin not found',
+      });
+    }
+
+    // Prevent deactivating yourself
+    if (admin._id.toString() === req.admin._id.toString()) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot deactivate your own account',
+      });
+    }
+
+    admin.isActive = isActive !== undefined ? isActive : !admin.isActive;
+    await admin.save();
+
+    res.json({
+      success: true,
+      message: `Admin ${admin.isActive ? 'activated' : 'deactivated'} successfully`,
+      admin: {
+        id: admin._id,
+        name: admin.name,
+        email: admin.email,
+        isActive: admin.isActive,
+      },
+    });
+  } catch (error) {
+    console.error('Toggle Admin Status Error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+});
+
+/**
+ * @route   DELETE /api/admin/admins/:id
+ * @desc    Delete admin (super_admin only)
+ * @access  Private
+ */
+router.delete('/admins/:id', verifyToken, checkRole('super_admin'), validateMongoId, async (req, res) => {
+  try {
+    const admin = await Admin.findById(req.params.id);
+    
+    if (!admin) {
+      return res.status(404).json({
+        success: false,
+        message: 'Admin not found',
+      });
+    }
+
+    // Prevent deleting yourself
+    if (admin._id.toString() === req.admin._id.toString()) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot delete your own account',
+      });
+    }
+
+    // Prevent deleting super_admin
+    if (admin.role === 'super_admin') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot delete super admin account',
+      });
+    }
+
+    await Admin.findByIdAndDelete(req.params.id);
+
+    res.json({
+      success: true,
+      message: 'Admin deleted successfully',
+    });
+  } catch (error) {
+    console.error('Delete Admin Error:', error);
     res.status(500).json({ success: false, message: 'Server error' });
   }
 });

@@ -190,6 +190,13 @@ class ApiService {
     });
   }
 
+  async adminRegister(name: string, email: string, password: string, phone?: string) {
+    return this.request<{ admin: any }>('/admin/register', {
+      method: 'POST',
+      body: JSON.stringify({ name, email, password, phone }),
+    });
+  }
+
   async getAdminProfile() {
     const token = localStorage.getItem('adminToken');
     return this.request<{ admin: any }>('/admin/me', {
