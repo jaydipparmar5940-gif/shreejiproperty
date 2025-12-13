@@ -26,6 +26,11 @@ import logo from "@/assets/shreeji-logo.png";
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
+// Log API URL in development for debugging
+if (import.meta.env.DEV) {
+  console.log('🔗 SignIn API URL:', API_URL);
+}
+
 const SignIn = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -132,36 +137,45 @@ const SignIn = () => {
 
       const data = await response.json();
 
-      if (data.success) {
-        // Store tokens and user data
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('authToken', data.token); // For backward compatibility
-        localStorage.setItem('refreshToken', data.refreshToken);
-        localStorage.setItem('userType', activeTab);
-        localStorage.setItem('user', JSON.stringify(data.user || data.agent));
-
-        toast({
-          title: "Success!",
-          description: isLogin ? "Welcome back!" : "Account created successfully!",
-        });
-
-        // Redirect to original page or based on user type
-        if (redirectUrl) {
-          navigate(redirectUrl);
-        } else if (activeTab === 'agent') {
-          navigate('/agent/dashboard');
-        } else {
-          navigate('/');
-        }
-      } else {
+      if (!data.success) {
+        // Show error message from server
+        const errorMessage = data.message || "Something went wrong. Please try again.";
         toast({
           title: "Error",
-          description: data.message || "Something went wrong",
+          description: errorMessage,
           variant: "destructive",
         });
+        setIsLoading(false);
+        return;
+      }
+
+      // Success - Store tokens and user data
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('authToken', data.token); // For backward compatibility
+      if (data.refreshToken) {
+        localStorage.setItem('refreshToken', data.refreshToken);
+      }
+      localStorage.setItem('userType', activeTab);
+      localStorage.setItem('user', JSON.stringify(data.user || data.agent));
+
+      toast({
+        title: "Success!",
+        description: isLogin ? "Welcome back!" : "Account created successfully!",
+      });
+
+      // Redirect to original page or based on user type
+      if (redirectUrl) {
+        navigate(redirectUrl);
+      } else if (activeTab === 'agent') {
+        navigate('/agent/dashboard');
+      } else {
+        navigate('/');
       }
     } catch (error: any) {
-      console.error('Auth Error:', error);
+      // Only log in development, not production
+      if (import.meta.env.DEV) {
+        console.error('Auth Error:', error);
+      }
       
       // Provide user-friendly error messages
       let errorMessage = "Something went wrong. Please try again.";
@@ -174,11 +188,14 @@ const SignIn = () => {
         errorMessage = "Network error. Please check your connection and try again.";
       }
       
-      toast({
-        title: "Error",
-        description: errorMessage,
-        variant: "destructive",
-      });
+      // Only show toast if we have a meaningful error message
+      if (errorMessage) {
+        toast({
+          title: "Error",
+          description: errorMessage,
+          variant: "destructive",
+        });
+      }
     } finally {
       setIsLoading(false);
     }
@@ -283,7 +300,9 @@ const SignIn = () => {
         throw new Error(data.message || 'Failed to send OTP');
       }
     } catch (error: any) {
-      console.error('Send OTP Error:', error);
+      if (import.meta.env.DEV) {
+        console.error('Send OTP Error:', error);
+      }
       
       // Check if it's a network error - show demo mode fallback
       if (error instanceof TypeError && error.message.includes('fetch')) {
@@ -373,7 +392,9 @@ const SignIn = () => {
         throw new Error(data.message || 'Invalid OTP');
       }
     } catch (error: any) {
-      console.error('Verify OTP Error:', error);
+      if (import.meta.env.DEV) {
+        console.error('Verify OTP Error:', error);
+      }
       
       // Check if it's a network error - show demo mode fallback
       if (error instanceof TypeError && error.message.includes('fetch')) {

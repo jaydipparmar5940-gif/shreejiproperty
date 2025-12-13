@@ -79,7 +79,10 @@ const Auth = () => {
         });
       }
     } catch (error: any) {
-      console.error('Admin Login Error:', error);
+      // Only log in development, not production
+      if (import.meta.env.DEV) {
+        console.error('Admin Login Error:', error);
+      }
       
       // Provide user-friendly error messages
       let errorMessage = 'Login failed. Please check your credentials.';

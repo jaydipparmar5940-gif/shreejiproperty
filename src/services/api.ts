@@ -17,6 +17,10 @@ class ApiService {
 
   constructor() {
     this.baseUrl = API_BASE_URL;
+    // Log API URL in development for debugging
+    if (import.meta.env.DEV) {
+      console.log('🔗 API Base URL:', this.baseUrl);
+    }
   }
 
   private async request<T>(
@@ -73,8 +77,7 @@ class ApiService {
         data,
       };
     } catch (error: any) {
-      console.error('API Error:', error);
-      
+      // Don't log here - let the calling component handle logging
       // Provide specific error messages based on error type
       let errorMessage = 'Network error. Please check your connection.';
       
@@ -135,7 +138,7 @@ class ApiService {
         errors: data.errors,
       };
     } catch (error) {
-      console.error('Upload Error:', error);
+      // Don't log here - let the calling component handle logging
       return {
         success: false,
         message: 'Upload failed. Please try again.',
