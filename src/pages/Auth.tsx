@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import apiService from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,11 +24,10 @@ const Auth = () => {
   const { toast } = useToast();
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        navigate("/admin");
-      }
-    });
+    const token = localStorage.getItem('adminToken');
+    if (token) {
+      navigate("/admin");
+    }
   }, [navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -48,34 +47,39 @@ const Auth = () => {
 
     try {
       if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (error) throw error;
+        const response = await apiService.adminLogin(email, password);
+        if (!response.success) {
+          throw new Error(response.message || 'Login failed');
+        }
+        
+        // Store token and admin data
+        if (response.data?.token) {
+          localStorage.setItem('adminToken', response.data.token);
+          if (response.data.refreshToken) {
+            localStorage.setItem('adminRefreshToken', response.data.refreshToken);
+          }
+          if (response.data.admin) {
+            localStorage.setItem('adminUser', JSON.stringify(response.data.admin));
+          }
+        }
+        
         toast({
           title: t('auth.success'),
           description: t('auth.loggedInSuccess'),
         });
         navigate("/admin");
       } else {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            emailRedirectTo: `${window.location.origin}/admin`,
-          },
-        });
-        if (error) throw error;
+        // Registration is handled by super admin only
         toast({
-          title: t('auth.success'),
-          description: t('auth.accountCreated'),
+          title: t('auth.error'),
+          description: 'Please contact administrator to create an account',
+          variant: "destructive",
         });
       }
     } catch (error: any) {
       toast({
         title: t('auth.error'),
-        description: error.message,
+        description: error.message || 'Login failed. Please check your credentials.',
         variant: "destructive",
       });
     } finally {

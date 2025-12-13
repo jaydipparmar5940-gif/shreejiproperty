@@ -1,62 +1,50 @@
-import { supabase } from "@/integrations/supabase/client";
-import { Database } from "@/integrations/supabase/types";
-
-type Property = Database["public"]["Tables"]["properties"]["Row"];
-type PropertyInsert = Database["public"]["Tables"]["properties"]["Insert"];
-type PropertyUpdate = Database["public"]["Tables"]["properties"]["Update"];
+import apiService, { PropertyListing, PropertyListingData } from "@/services/api";
 
 export const adminStore = {
-  async list(): Promise<Property[]> {
-    const { data, error } = await supabase
-      .from("properties")
-      .select("*")
-      .order("updated_at", { ascending: false });
-    
-    if (error) throw error;
-    return data || [];
+  async list(): Promise<PropertyListing[]> {
+    const response = await apiService.adminGetListings({ sort: '-updatedAt' });
+    if (!response.success) {
+      throw new Error(response.message || 'Failed to fetch listings');
+    }
+    return response.data?.listings || [];
   },
 
-  async get(id: string): Promise<Property | null> {
-    const { data, error } = await supabase
-      .from("properties")
-      .select("*")
-      .eq("id", id)
-      .maybeSingle();
-    
-    if (error) throw error;
-    return data;
+  async get(id: string): Promise<PropertyListing | null> {
+    const response = await apiService.adminGetListing(id);
+    if (!response.success) {
+      throw new Error(response.message || 'Failed to fetch listing');
+    }
+    return response.data?.listing || null;
   },
 
-  async create(input: PropertyInsert): Promise<Property> {
-    const { data, error } = await supabase
-      .from("properties")
-      .insert(input)
-      .select()
-      .single();
-    
-    if (error) throw error;
-    return data;
+  async create(input: PropertyListingData): Promise<PropertyListing> {
+    const response = await apiService.createListing(input);
+    if (!response.success) {
+      throw new Error(response.message || 'Failed to create listing');
+    }
+    // Fetch the created listing
+    if (response.data?.id) {
+      const getResponse = await apiService.adminGetListing(response.data.id);
+      if (getResponse.success && getResponse.data?.listing) {
+        return getResponse.data.listing;
+      }
+    }
+    throw new Error('Failed to retrieve created listing');
   },
 
-  async update(id: string, updates: PropertyUpdate): Promise<Property> {
-    const { data, error } = await supabase
-      .from("properties")
-      .update(updates)
-      .eq("id", id)
-      .select()
-      .single();
-    
-    if (error) throw error;
-    return data;
+  async update(id: string, updates: Partial<PropertyListingData>): Promise<PropertyListing> {
+    const response = await apiService.adminUpdateListing(id, updates);
+    if (!response.success) {
+      throw new Error(response.message || 'Failed to update listing');
+    }
+    return response.data?.listing!;
   },
 
   async remove(id: string): Promise<boolean> {
-    const { error } = await supabase
-      .from("properties")
-      .delete()
-      .eq("id", id);
-
-    if (error) throw error;
+    const response = await apiService.adminDeleteListing(id);
+    if (!response.success) {
+      throw new Error(response.message || 'Failed to delete listing');
+    }
     return true;
   },
 };

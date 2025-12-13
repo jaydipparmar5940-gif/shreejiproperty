@@ -4,23 +4,27 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useParams } from "react-router-dom";
 import { adminStore } from "@/lib/adminStore";
-import { Database } from "@/integrations/supabase/types";
+import { PropertyListing } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 
-type PropertyType = Database["public"]["Enums"]["property_type"];
-type PropertyStatus = Database["public"]["Enums"]["property_status"];
+type PropertyType = "agricultural" | "commercial" | "industrial" | "residential";
+type PropertyStatus = "active" | "pending_review" | "sold" | "rejected";
 
 const schema = z.object({
-  title: z.string().min(3, "Title is required"),
-  location: z.string().min(2, "Location is required"),
-  area: z.string().min(1, "Area is required"),
-  price: z.string().min(1, "Price is required"),
-  type: z.enum(["Agricultural", "Commercial", "Industrial", "Residential"]),
-  status: z.enum(["Available", "New", "Sold", "Pending"]),
+  title: z.string().min(3, "Title is required").optional(),
+  propertyType: z.enum(["agricultural", "commercial", "industrial", "residential"]),
+  district: z.string().min(2, "District is required"),
+  taluka: z.string().optional(),
+  village: z.string().optional(),
+  areaValue: z.string().min(1, "Area value is required"),
+  areaUnit: z.enum(["sqft", "sqm", "acre", "hectare", "guntha"]),
+  priceAmount: z.string().min(1, "Price is required"),
+  priceUnit: z.enum(["lakh", "crore", "per_sqft", "per_sqm", "per_acre"]),
+  status: z.enum(["active", "pending_review", "sold", "rejected"]),
   description: z.string().optional(),
 });
 
@@ -36,11 +40,15 @@ const PropertyForm = () => {
     resolver: zodResolver(schema),
     defaultValues: {
       title: "",
-      location: "",
-      area: "",
-      price: "",
-      type: "Agricultural",
-      status: "Available",
+      propertyType: "agricultural",
+      district: "",
+      taluka: "",
+      village: "",
+      areaValue: "",
+      areaUnit: "sqft",
+      priceAmount: "",
+      priceUnit: "lakh",
+      status: "active",
       description: "",
     },
   });
@@ -56,13 +64,17 @@ const PropertyForm = () => {
       const existing = await adminStore.get(propertyId);
       if (existing) {
         form.reset({
-          title: existing.title,
-          location: existing.location,
-          area: existing.area,
-          price: existing.price,
-          type: existing.type,
-          status: existing.status,
-          description: existing.description ?? "",
+          title: existing.title || "",
+          propertyType: existing.propertyType as PropertyType,
+          district: existing.location?.district || "",
+          taluka: existing.location?.taluka || "",
+          village: existing.location?.village || "",
+          areaValue: existing.area?.value?.toString() || "",
+          areaUnit: existing.area?.unit as "sqft" | "sqm" | "acre" | "hectare" | "guntha" || "sqft",
+          priceAmount: existing.pricing?.amount?.toString() || "",
+          priceUnit: existing.pricing?.unit as "lakh" | "crore" | "per_sqft" | "per_sqm" | "per_acre" || "lakh",
+          status: existing.status as PropertyStatus,
+          description: existing.description || "",
         });
       }
     } catch (error: any) {
@@ -77,29 +89,40 @@ const PropertyForm = () => {
   const onSubmit = async (values: FormValues) => {
     setLoading(true);
     try {
+      const listingData = {
+        propertyType: values.propertyType,
+        location: {
+          district: values.district,
+          taluka: values.taluka,
+          village: values.village,
+        },
+        area: {
+          value: parseFloat(values.areaValue),
+          unit: values.areaUnit,
+        },
+        pricing: {
+          amount: parseFloat(values.priceAmount),
+          unit: values.priceUnit,
+        },
+        status: values.status,
+        description: values.description,
+        ...(values.title && { title: values.title }),
+      };
+
       if (id) {
-        await adminStore.update(id, {
-          title: values.title,
-          location: values.location,
-          area: values.area,
-          price: values.price,
-          type: values.type,
-          status: values.status,
-          description: values.description,
-        });
+        await adminStore.update(id, listingData);
         toast({
           title: "Success",
           description: "Property updated successfully",
         });
       } else {
         await adminStore.create({
-          title: values.title,
-          location: values.location,
-          area: values.area,
-          price: values.price,
-          type: values.type,
-          status: values.status,
-          description: values.description,
+          ...listingData,
+          contact: {
+            name: "Admin",
+            phone: "0000000000",
+            email: "admin@shreejiproperty.com",
+          },
         });
         toast({
           title: "Success",
@@ -137,12 +160,12 @@ const PropertyForm = () => {
           />
           <FormField
             control={form.control}
-            name="location"
+            name="district"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Location</FormLabel>
+                <FormLabel>District *</FormLabel>
                 <FormControl>
-                  <Input placeholder="City, State" {...field} />
+                  <Input placeholder="Anand" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -151,12 +174,12 @@ const PropertyForm = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField
               control={form.control}
-              name="area"
+              name="taluka"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Area</FormLabel>
+                  <FormLabel>Taluka</FormLabel>
                   <FormControl>
-                    <Input placeholder="5 Acres" {...field} />
+                    <Input placeholder="Anand" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -164,12 +187,12 @@ const PropertyForm = () => {
             />
             <FormField
               control={form.control}
-              name="price"
+              name="village"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Price</FormLabel>
+                  <FormLabel>Village</FormLabel>
                   <FormControl>
-                    <Input placeholder="₹75 Lakhs" {...field} />
+                    <Input placeholder="Village name" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -179,21 +202,98 @@ const PropertyForm = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField
               control={form.control}
-              name="type"
+              name="areaValue"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Type</FormLabel>
+                  <FormLabel>Area Value *</FormLabel>
+                  <FormControl>
+                    <Input type="number" placeholder="5" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="areaUnit"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Area Unit *</FormLabel>
                   <FormControl>
                     <Select value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select type" />
+                        <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {(["Agricultural", "Commercial", "Industrial", "Residential"] as PropertyType[]).map((t) => (
-                          <SelectItem key={t} value={t}>
-                            {t}
-                          </SelectItem>
-                        ))}
+                        <SelectItem value="sqft">Square Feet</SelectItem>
+                        <SelectItem value="sqm">Square Meter</SelectItem>
+                        <SelectItem value="acre">Acre</SelectItem>
+                        <SelectItem value="hectare">Hectare</SelectItem>
+                        <SelectItem value="guntha">Guntha</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="priceAmount"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Price Amount *</FormLabel>
+                  <FormControl>
+                    <Input type="number" placeholder="75" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="priceUnit"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Price Unit *</FormLabel>
+                  <FormControl>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="lakh">Lakh</SelectItem>
+                        <SelectItem value="crore">Crore</SelectItem>
+                        <SelectItem value="per_sqft">Per Sqft</SelectItem>
+                        <SelectItem value="per_sqm">Per Sqm</SelectItem>
+                        <SelectItem value="per_acre">Per Acre</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="propertyType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Property Type *</FormLabel>
+                  <FormControl>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="agricultural">Agricultural</SelectItem>
+                        <SelectItem value="commercial">Commercial</SelectItem>
+                        <SelectItem value="industrial">Industrial</SelectItem>
+                        <SelectItem value="residential">Residential</SelectItem>
                       </SelectContent>
                     </Select>
                   </FormControl>
@@ -206,18 +306,17 @@ const PropertyForm = () => {
               name="status"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Status</FormLabel>
+                  <FormLabel>Status *</FormLabel>
                   <FormControl>
                     <Select value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select status" />
+                        <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {(["Available", "New", "Sold", "Pending"] as PropertyStatus[]).map((s) => (
-                          <SelectItem key={s} value={s}>
-                            {s}
-                          </SelectItem>
-                        ))}
+                        <SelectItem value="active">Active</SelectItem>
+                        <SelectItem value="pending_review">Pending Review</SelectItem>
+                        <SelectItem value="sold">Sold</SelectItem>
+                        <SelectItem value="rejected">Rejected</SelectItem>
                       </SelectContent>
                     </Select>
                   </FormControl>

@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
 import { adminStore } from "@/lib/adminStore";
-import { Database } from "@/integrations/supabase/types";
+import { PropertyListing } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -8,7 +8,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 
-type Property = Database["public"]["Tables"]["properties"]["Row"];
+type Property = PropertyListing;
 
 const PropertiesList = () => {
   const { t } = useTranslation();
@@ -41,7 +41,16 @@ const PropertiesList = () => {
     const q = query.trim().toLowerCase();
     if (!q) return rows;
     return rows.filter((p) =>
-      [p.id, p.title, p.location, p.type, p.status].some((v) => v?.toLowerCase().includes(q)),
+      [
+        p._id,
+        p.listingId,
+        p.title,
+        p.location?.district,
+        p.location?.taluka,
+        p.location?.village,
+        p.propertyType,
+        p.status,
+      ].some((v) => v?.toString().toLowerCase().includes(q)),
     );
   }, [query, rows]);
 
@@ -87,17 +96,21 @@ const PropertiesList = () => {
           </TableHeader>
           <TableBody>
             {filtered.map((p) => (
-              <TableRow key={p.id}>
-                <TableCell>{p.title}</TableCell>
-                <TableCell>{p.location}</TableCell>
-                <TableCell>{t(`property.type.${p.type}`)}</TableCell>
-                <TableCell>{t(`property.status.${p.status}`)}</TableCell>
-                <TableCell>{p.price}</TableCell>
+              <TableRow key={p._id}>
+                <TableCell>{p.title || `${p.propertyType} - ${p.location?.district || p.location?.taluka || 'Property'}`}</TableCell>
+                <TableCell>{p.location?.district || p.location?.taluka || p.location?.village || 'N/A'}</TableCell>
+                <TableCell>{p.propertyType}</TableCell>
+                <TableCell>{p.status}</TableCell>
+                <TableCell>
+                  {p.pricing?.amount 
+                    ? `₹${p.pricing.amount} ${p.pricing.unit === 'lakh' ? 'Lakh' : p.pricing.unit === 'crore' ? 'Crore' : p.pricing.unit}`
+                    : 'N/A'}
+                </TableCell>
                 <TableCell className="space-x-2">
                   <Button variant="outline" size="sm" asChild>
-                    <Link to={`/admin/properties/${p.id}/edit`}>{t('admin.edit')}</Link>
+                    <Link to={`/admin/properties/${p._id}/edit`}>{t('admin.edit')}</Link>
                   </Button>
-                  <Button variant="destructive" size="sm" onClick={() => handleDelete(p.id)}>
+                  <Button variant="destructive" size="sm" onClick={() => handleDelete(p._id)}>
                     {t('admin.delete')}
                   </Button>
                 </TableCell>

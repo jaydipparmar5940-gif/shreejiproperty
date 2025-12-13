@@ -4,10 +4,7 @@ import property2 from "@/assets/property-2.jpg";
 import property3 from "@/assets/property-3.jpg";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { supabase } from "@/integrations/supabase/client";
-import { Database } from "@/integrations/supabase/types";
-
-type Property = Database["public"]["Tables"]["properties"]["Row"];
+import apiService, { PropertyListing } from "@/services/api";
 
 const imageMap: Record<string, string> = {
   "property-1": property1,
@@ -17,7 +14,7 @@ const imageMap: Record<string, string> = {
 
 const FeaturedProperties = () => {
   const { t } = useTranslation();
-  const [properties, setProperties] = useState<Property[]>([]);
+  const [properties, setProperties] = useState<PropertyListing[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -26,14 +23,15 @@ const FeaturedProperties = () => {
 
   const loadProperties = async () => {
     try {
-      const { data, error } = await supabase
-        .from("properties")
-        .select("*")
-        .limit(3)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      setProperties(data || []);
+      const response = await apiService.getListings({ 
+        limit: 3, 
+        featured: true,
+        sort: '-createdAt' 
+      });
+      
+      if (response.success && response.data?.listings) {
+        setProperties(response.data.listings);
+      }
     } catch (error) {
       console.error("Failed to load properties:", error);
     } finally {
@@ -68,13 +66,13 @@ const FeaturedProperties = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {properties.map((property, idx) => (
             <PropertyCard 
-              key={property.id} 
-              id={property.id}
-              title={property.title}
-              location={property.location}
+              key={property._id} 
+              id={property._id}
+              title={property.title || `${property.propertyType} - ${property.location.district || property.location.taluka || 'Property'}`}
+              location={property.location.district || property.location.taluka || property.location.area || 'Location'}
               area={property.area}
-              price={property.price}
-              type={property.type}
+              price={property.pricing?.amount || 0}
+              type={property.propertyType}
               status={property.status}
               image={imageMap[`property-${idx + 1}`] || property1}
             />

@@ -1,10 +1,10 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { adminStore } from "@/lib/adminStore";
 import { useEffect, useState } from "react";
-import { Database } from "@/integrations/supabase/types";
+import { PropertyListing } from "@/services/api";
 import { useTranslation } from "react-i18next";
 
-type Property = Database["public"]["Tables"]["properties"]["Row"];
+type Property = PropertyListing;
 
 const AdminDashboard = () => {
   const { t } = useTranslation();
@@ -23,8 +23,8 @@ const AdminDashboard = () => {
       const all = await adminStore.list();
       setStats({
         total: all.length,
-        available: all.filter((p) => p.status === "Available").length,
-        sold: all.filter((p) => p.status === "Sold").length,
+        available: all.filter((p) => p.status === "active").length,
+        sold: all.filter((p) => p.status === "sold").length,
       });
     } catch (error) {
       console.error("Failed to load stats:", error);

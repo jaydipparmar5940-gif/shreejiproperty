@@ -59,6 +59,9 @@ const corsOptions = {
       'http://localhost:8080',
       'http://localhost:5173',
       'http://localhost:3000',
+      'https://shreejiproperty.com',
+      'https://www.shreejiproperty.com',
+      'https://shreejiproperty.vercel.app',
       process.env.FRONTEND_URL,
     ].filter(Boolean);
     

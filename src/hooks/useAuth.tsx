@@ -1,55 +1,50 @@
 import { useState, useEffect } from "react";
-import { User, Session } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
+import apiService from "@/services/api";
+
+interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  permissions: string[];
+}
 
 export const useAuth = () => {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<AdminUser | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        
-        if (session?.user) {
-          setTimeout(() => {
-            checkAdminRole(session.user.id);
-          }, 0);
-        } else {
-          setIsAdmin(false);
-          setLoading(false);
-        }
-      }
-    );
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      
-      if (session?.user) {
-        checkAdminRole(session.user.id);
-      } else {
-        setLoading(false);
-      }
-    });
-
-    return () => subscription.unsubscribe();
+    checkAuth();
   }, []);
 
-  const checkAdminRole = async (userId: string) => {
+  const checkAuth = async () => {
     try {
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", userId)
-        .eq("role", "admin")
-        .maybeSingle();
+      const token = localStorage.getItem('adminToken');
+      const adminData = localStorage.getItem('adminUser');
 
-      setIsAdmin(!!data && !error);
+      if (token && adminData) {
+        // Verify token is still valid by fetching profile
+        const response = await apiService.getAdminProfile();
+        if (response.success && response.data?.admin) {
+          setUser(response.data.admin);
+          setIsAdmin(true);
+        } else {
+          // Token invalid, clear storage
+          localStorage.removeItem('adminToken');
+          localStorage.removeItem('adminUser');
+          setUser(null);
+          setIsAdmin(false);
+        }
+      } else {
+        setUser(null);
+        setIsAdmin(false);
+      }
     } catch (error) {
+      console.error('Auth check error:', error);
+      localStorage.removeItem('adminToken');
+      localStorage.removeItem('adminUser');
+      setUser(null);
       setIsAdmin(false);
     } finally {
       setLoading(false);
@@ -57,8 +52,11 @@ export const useAuth = () => {
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    localStorage.removeItem('adminToken');
+    localStorage.removeItem('adminUser');
+    setUser(null);
+    setIsAdmin(false);
   };
 
-  return { user, session, isAdmin, loading, signOut };
+  return { user, isAdmin, loading, signOut, checkAuth };
 };

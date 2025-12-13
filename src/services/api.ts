@@ -140,6 +140,105 @@ class ApiService {
       body: JSON.stringify(inquiryData),
     });
   }
+
+  // Authentication Methods
+  async adminLogin(email: string, password: string) {
+    return this.request<{ token: string; refreshToken: string; admin: any }>('/admin/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+  }
+
+  async getAdminProfile() {
+    const token = localStorage.getItem('adminToken');
+    return this.request<{ admin: any }>('/admin/me', {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  }
+
+  async getDashboardStats() {
+    const token = localStorage.getItem('adminToken');
+    return this.request<{ stats: any }>('/admin/dashboard', {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  }
+
+  // Admin Property Management
+  async adminGetListings(params: ListingQueryParams = {}) {
+    const token = localStorage.getItem('adminToken');
+    const queryString = new URLSearchParams(
+      Object.entries(params).filter(([_, v]) => v !== undefined) as [string, string][]
+    ).toString();
+
+    return this.request<{
+      listings: PropertyListing[];
+      pagination: PaginationInfo;
+    }>(`/listings?${queryString}`, {
+      method: 'GET',
+      headers: token ? {
+        Authorization: `Bearer ${token}`,
+      } : {},
+    });
+  }
+
+  async adminGetListing(id: string) {
+    const token = localStorage.getItem('adminToken');
+    return this.request<{ listing: PropertyListing }>(`/listings/${id}`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  }
+
+  async adminUpdateListing(id: string, updates: Partial<PropertyListingData>) {
+    const token = localStorage.getItem('adminToken');
+    return this.request<{ listing: PropertyListing }>(`/listings/${id}`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(updates),
+    });
+  }
+
+  async adminDeleteListing(id: string) {
+    const token = localStorage.getItem('adminToken');
+    return this.request<{ message: string }>(`/admin/listings/${id}`, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  }
+
+  async adminVerifyListing(id: string, status: string, notes?: string) {
+    const token = localStorage.getItem('adminToken');
+    return this.request<{ listing: PropertyListing }>(`/admin/listings/${id}/verify`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ status, notes }),
+    });
+  }
+
+  async adminFeatureListing(id: string, featured: boolean, priority?: number) {
+    const token = localStorage.getItem('adminToken');
+    return this.request<{ listing: PropertyListing }>(`/admin/listings/${id}/feature`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ featured, priority }),
+    });
+  }
 }
 
 // Types
