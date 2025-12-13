@@ -139,8 +139,8 @@ const UserSchema = new mongoose.Schema({
 });
 
 // Indexes
-UserSchema.index({ email: 1 });
-UserSchema.index({ phone: 1 });
+// UserSchema.index({ email: 1 });
+// UserSchema.index({ phone: 1 });
 UserSchema.index({ 'preferences.preferredLocations': 1 });
 
 // Hash password before saving
@@ -155,7 +155,7 @@ UserSchema.pre('save', async function(next) {
 
 // Generate referral code
 UserSchema.pre('save', function(next) {
-  if (!this.referralCode) {
+  if (!this.referralCode && this.phone) {
     this.referralCode = `SP${this.phone.slice(-4)}${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
   }
   next();
