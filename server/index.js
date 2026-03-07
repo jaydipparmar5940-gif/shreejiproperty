@@ -60,18 +60,27 @@ const corsOptions = {
       'http://localhost:8081',
       'http://localhost:5173',
       'http://localhost:5174',
-
       'http://localhost:3000',
+      'http://127.0.0.1:8080',
+      'http://127.0.0.1:8081',
+      'http://127.0.0.1:5173',
+      'http://127.0.0.1:5174',
+      'http://127.0.0.1:3000',
       'https://shreejiproperty.com',
       'https://www.shreejiproperty.com',
       'https://shreejiproperty.vercel.app',
       process.env.FRONTEND_URL,
     ].filter(Boolean);
     
+    if (process.env.NODE_ENV !== 'production' && origin) {
+      console.log('📦 CORS Request from:', origin);
+    }
+
     // Allow requests with no origin (mobile apps, curl, etc)
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
+      console.warn('🚫 CORS Blocked origin:', origin);
       callback(new Error('Not allowed by CORS'));
     }
   },

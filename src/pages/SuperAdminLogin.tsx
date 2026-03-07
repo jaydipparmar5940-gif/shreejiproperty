@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import logo from "@/assets/shreeji-logo.png";
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+import apiService from "@/services/api";
 
 // Default Admin Credentials
 const DEFAULT_ADMIN = {
@@ -32,50 +32,18 @@ const SuperAdminLogin = () => {
     setIsLoading(true);
 
     try {
-      // Try API login first
-      const response = await fetch(`${API_URL}/admin/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
+      const response = await apiService.adminLogin(email, password);
 
-      // Check if response is ok before parsing JSON
-      if (!response.ok) {
-        // Try to parse error response
-        let errorData;
-        try {
-          errorData = await response.json();
-        } catch {
-          // If JSON parsing fails, use status-based messages
-          if (response.status === 401) {
-            throw new Error('Invalid email or password. Please check your credentials.');
-          } else if (response.status === 400) {
-            throw new Error('Invalid request. Please check your input.');
-          } else if (response.status === 404) {
-            throw new Error('Service not found. Please contact support.');
-          } else if (response.status >= 500) {
-            throw new Error('Server error. Please try again later.');
-          } else {
-            throw new Error('Request failed. Please try again.');
-          }
-        }
-        
-        // Use error message from server if available
-        throw new Error(errorData.message || `Request failed with status ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      if (data.success) {
-        localStorage.setItem('adminToken', data.token);
-        localStorage.setItem('adminUser', JSON.stringify(data.admin));
+      if (response.success && response.data) {
+        localStorage.setItem('adminToken', response.data.token);
+        localStorage.setItem('adminUser', JSON.stringify(response.data.admin));
         toast({
           title: "Welcome!",
           description: "Logged in successfully.",
         });
         navigate('/super-admin');
       } else {
-        throw new Error(data.message || 'Login failed');
+        throw new Error(response.message || 'Login failed');
       }
     } catch (error: any) {
       console.error('Super Admin Login Error:', error);

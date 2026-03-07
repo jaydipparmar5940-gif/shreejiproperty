@@ -3,7 +3,7 @@
  * Handles all communication with the backend server
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api';
 
 interface ApiResponse<T> {
   success: boolean;
@@ -27,7 +27,12 @@ class ApiService {
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {
     try {
-      const response = await fetch(`${this.baseUrl}${endpoint}`, {
+      const fullUrl = `${this.baseUrl}${endpoint}`;
+      if (import.meta.env.DEV) {
+        console.log(`🚀 [API Request] ${options.method || 'GET'} ${fullUrl}`);
+      }
+
+      const response = await fetch(fullUrl, {
         ...options,
         headers: {
           'Content-Type': 'application/json',
@@ -54,8 +59,11 @@ class ApiService {
       const data = await response.json();
       return { success: true, data };
     } catch (error: any) {
+      if (import.meta.env.DEV) {
+        console.error('🔥 [API Error]', error);
+      }
       let errorMessage = 'Network error. Please check your connection.';
-      if (error instanceof TypeError && error.message.includes('fetch')) {
+      if (error instanceof TypeError && (error.message.toLowerCase().includes('fetch') || error.message.toLowerCase().includes('failed to fetch'))) {
         errorMessage = 'Unable to reach the server. Please check your internet connection.';
       } else if (error.message) {
         errorMessage = error.message;
