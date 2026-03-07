@@ -5,7 +5,7 @@ import {
   Menu, Search, Bell, Eye, Trash2, CheckCircle2, XCircle, AlertCircle,
   Clock, BarChart3, PieChart, MapPin, Calendar, RefreshCw, MoreVertical,
   Edit, Ban, Star, Briefcase, MessageSquare, ArrowUpRight, ChevronRight,
-  Loader2,
+  Loader2, IndianRupee, Mail
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,14 +49,6 @@ const SuperAdmin = () => {
   const [newAdmin, setNewAdmin] = useState({ name: "", email: "", password: "", phone: "", role: "admin" });
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
-  useEffect(() => {
-    const token = localStorage.getItem("adminToken");
-    const adminData = localStorage.getItem("adminUser");
-    if (!token) { navigate("/super-admin/login"); return; }
-    if (adminData) { try { setAdmin(JSON.parse(adminData)); } catch {} }
-    fetchAll();
-  }, [navigate]);
-
   const fetchAll = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -81,6 +73,14 @@ const SuperAdmin = () => {
       setIsLoading(false);
     }
   }, [toast]);
+
+  useEffect(() => {
+    const token = localStorage.getItem("adminToken");
+    const adminData = localStorage.getItem("adminUser");
+    if (!token) { navigate("/super-admin/login"); return; }
+    if (adminData) { try { setAdmin(JSON.parse(adminData)); } catch {} }
+    fetchAll();
+  }, [navigate, fetchAll]);
 
   const handleLogout = () => {
     localStorage.removeItem("adminToken");
@@ -120,19 +120,6 @@ const SuperAdmin = () => {
     } else {
       toast({ title: "Error", description: res.message, variant: "destructive" });
     }
-  };
-
-  const handleDeleteListing = async (id: string) => {
-    setActionLoading(id);
-    const res = await apiService.adminDeleteListing(id);
-    if (res.success) {
-      setListings(prev => prev.filter(l => l._id !== id));
-      toast({ title: "Deleted", description: "Listing deleted successfully." });
-    } else {
-      toast({ title: "Error", description: res.message, variant: "destructive" });
-    }
-    setActionLoading(null);
-    setDeleteDialog({ open: false, type: "", id: "", name: "" });
   };
 
   const handleVerifyAgent = async (id: string) => {
@@ -352,8 +339,8 @@ const SuperAdmin = () => {
             </div>
           )}
 
-          {/* ── DASHBOARD ── */}
-          {!isLoading && activeTab === "dashboard" && (
+          {/* DASHBOARD */}
+          {activeTab === "dashboard" && !isLoading && (
             <div className="space-y-6">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
@@ -380,7 +367,7 @@ const SuperAdmin = () => {
               </div>
 
               {/* Pending Verifications */}
-              {listings.filter(l => l.verification?.status === "under_review" || l.status === "pending_review").length > 0 && (
+              {listings.filter(l => l.status === "pending_review").length > 0 && (
                 <Card className="border-amber-200 bg-amber-50/50">
                   <CardHeader className="pb-3">
                     <CardTitle className="text-lg flex items-center gap-2 text-amber-700">
@@ -416,7 +403,6 @@ const SuperAdmin = () => {
                 </Card>
               )}
 
-              {/* Recent Activity */}
               <div className="grid lg:grid-cols-2 gap-6">
                 <Card>
                   <CardHeader><CardTitle className="text-lg">Recent Listings</CardTitle></CardHeader>
@@ -441,6 +427,7 @@ const SuperAdmin = () => {
                     </div>
                   </CardContent>
                 </Card>
+
                 <Card>
                   <CardHeader><CardTitle className="text-lg">Recent Inquiries</CardTitle></CardHeader>
                   <CardContent>
@@ -465,7 +452,7 @@ const SuperAdmin = () => {
             </div>
           )}
 
-          {/* ── LISTINGS ── */}
+          {/* LISTINGS */}
           {activeTab === "listings" && (
             <div className="space-y-6">
               <Card>
@@ -524,17 +511,13 @@ const SuperAdmin = () => {
                                 <Button variant="ghost" size="sm"><MoreVertical className="h-4 w-4" /></Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
-                                {(listing.status === "pending_review" || listing.verification?.status === "under_review") && (
-                                  <>
-                                    <DropdownMenuItem onClick={() => handleVerifyListing(listing._id)}>
-                                      <CheckCircle2 className="h-4 w-4 mr-2" /> Verify
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleRejectListing(listing._id)}>
-                                      <XCircle className="h-4 w-4 mr-2" /> Reject
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                  </>
-                                )}
+                                <DropdownMenuItem onClick={() => handleVerifyListing(listing._id)}>
+                                  <CheckCircle2 className="h-4 w-4 mr-2" /> Verify
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleRejectListing(listing._id)}>
+                                  <XCircle className="h-4 w-4 mr-2" /> Reject
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
                                 <DropdownMenuItem onClick={() => handleFeatureListing(listing._id, !listing.featured?.isFeatured)}>
                                   <Star className="h-4 w-4 mr-2" />
                                   {listing.featured?.isFeatured ? "Unfeature" : "Feature"}
@@ -558,7 +541,7 @@ const SuperAdmin = () => {
             </div>
           )}
 
-          {/* ── USERS ── */}
+          {/* USERS */}
           {activeTab === "users" && (
             <Card>
               <CardHeader><CardTitle>Registered Users ({users.length})</CardTitle></CardHeader>
@@ -619,7 +602,7 @@ const SuperAdmin = () => {
             </Card>
           )}
 
-          {/* ── AGENTS ── */}
+          {/* AGENTS */}
           {activeTab === "agents" && (
             <Card>
               <CardHeader><CardTitle>Registered Agents ({agents.length})</CardTitle></CardHeader>
@@ -683,7 +666,7 @@ const SuperAdmin = () => {
             </Card>
           )}
 
-          {/* ── INQUIRIES ── */}
+          {/* INQUIRIES */}
           {activeTab === "inquiries" && (
             <Card>
               <CardHeader><CardTitle>All Inquiries ({inquiries.length})</CardTitle></CardHeader>
@@ -735,85 +718,80 @@ const SuperAdmin = () => {
             </Card>
           )}
 
-          {/* ── ADMINS ── */}
+          {/* ADMINS */}
           {activeTab === "admins" && (
-            <div className="space-y-6">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle>Admin Accounts ({admins.length})</CardTitle>
-                  <Button onClick={() => setCreateAdminDialog(true)}>
-                    <UserCheck className="h-4 w-4 mr-2" /> Create Admin
-                  </Button>
-                </CardHeader>
-                <CardContent className="p-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Admin</TableHead>
-                        <TableHead>Role</TableHead>
-                        <TableHead>Phone</TableHead>
-                        <TableHead>Created</TableHead>
-                        <TableHead>Last Login</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {admins.map(adminItem => (
-                        <TableRow key={adminItem.id}>
-                          <TableCell>
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
-                                <Shield className="h-5 w-5 text-primary" />
-                              </div>
-                              <div>
-                                <p className="font-medium">{adminItem.name}</p>
-                                <p className="text-sm text-muted-foreground">{adminItem.email}</p>
-                              </div>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Admin Accounts ({admins.length})</CardTitle>
+                <Button onClick={() => setCreateAdminDialog(true)}>
+                  <UserCheck className="h-4 w-4 mr-2" /> Create Admin
+                </Button>
+              </CardHeader>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Admin</TableHead>
+                      <TableHead>Role</TableHead>
+                      <TableHead>Phone</TableHead>
+                      <TableHead>Created</TableHead>
+                      <TableHead>Last Login</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {admins.map(adminItem => (
+                      <TableRow key={adminItem.id}>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
+                              <Shield className="h-5 w-5 text-primary" />
                             </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={adminItem.role === "super_admin" ? "default" : "outline"}>{adminItem.role}</Badge>
-                          </TableCell>
-                          <TableCell>{adminItem.phone || "—"}</TableCell>
-                          <TableCell>{formatDate(adminItem.createdAt)}</TableCell>
-                          <TableCell>{adminItem.lastLogin ? formatDate(adminItem.lastLogin) : "Never"}</TableCell>
-                          <TableCell>
-                            <Badge className={adminItem.isActive ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}>
-                              {adminItem.isActive ? "Active" : "Inactive"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm"><MoreVertical className="h-4 w-4" /></Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => handleToggleAdminStatus(adminItem.id, adminItem.isActive)}>
-                                  <Ban className="h-4 w-4 mr-2" /> {adminItem.isActive ? "Deactivate" : "Activate"}
-                                </DropdownMenuItem>
-                                {adminItem.role !== "super_admin" && (
-                                  <>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem className="text-red-600" onClick={() => setDeleteDialog({ open: true, type: "admin", id: adminItem.id, name: adminItem.name })}>
-                                      <Trash2 className="h-4 w-4 mr-2" /> Delete
-                                    </DropdownMenuItem>
-                                  </>
-                                )}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                      {admins.length === 0 && <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No admins found</TableCell></TableRow>}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            </div>
+                            <div>
+                              <p className="font-medium">{adminItem.name}</p>
+                              <p className="text-sm text-muted-foreground">{adminItem.email}</p>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell><Badge variant={adminItem.role === "super_admin" ? "default" : "outline"}>{adminItem.role}</Badge></TableCell>
+                        <TableCell>{adminItem.phone || "—"}</TableCell>
+                        <TableCell>{formatDate(adminItem.createdAt)}</TableCell>
+                        <TableCell>{adminItem.lastLogin ? formatDate(adminItem.lastLogin) : "Never"}</TableCell>
+                        <TableCell>
+                          <Badge className={adminItem.isActive ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}>
+                            {adminItem.isActive ? "Active" : "Inactive"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="sm"><MoreVertical className="h-4 w-4" /></Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => handleToggleAdminStatus(adminItem.id, adminItem.isActive)}>
+                                <Ban className="h-4 w-4 mr-2" /> {adminItem.isActive ? "Deactivate" : "Activate"}
+                              </DropdownMenuItem>
+                              {adminItem.role !== "super_admin" && (
+                                <>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem className="text-red-600" onClick={() => setDeleteDialog({ open: true, type: "admin", id: adminItem.id, name: adminItem.name })}>
+                                    <Trash2 className="h-4 w-4 mr-2" /> Delete
+                                  </DropdownMenuItem>
+                                </>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
           )}
 
-          {/* ── ANALYTICS ── */}
+          {/* ANALYTICS */}
           {activeTab === "analytics" && (
             <div className="space-y-6">
               <div className="grid md:grid-cols-2 gap-6">
@@ -826,24 +804,18 @@ const SuperAdmin = () => {
                           <Badge>{count}</Badge>
                         </div>
                       ))}
-                      {Object.keys(stats.listings?.byType || {}).length === 0 && (
-                        <p className="text-center text-muted-foreground py-4">No data available</p>
-                      )}
                     </div>
                   </CardContent>
                 </Card>
                 <Card><CardHeader><CardTitle>Inquiries by Status</CardTitle></CardHeader>
                   <CardContent>
                     <div className="space-y-3">
-                      {["new", "contacted", "in_progress", "converted", "not_interested"].map(s => {
-                        const cnt = inquiries.filter(i => i.status === s).length;
-                        return (
-                          <div key={s} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                            <span className="capitalize font-medium">{s.replace("_", " ")}</span>
-                            <Badge className={getStatusColor(s)}>{cnt}</Badge>
-                          </div>
-                        );
-                      })}
+                      {["new", "contacted", "in_progress", "converted", "not_interested"].map(s => (
+                        <div key={s} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                          <span className="capitalize font-medium">{s.replace("_", " ")}</span>
+                          <Badge className={getStatusColor(s)}>{inquiries.filter(i => i.status === s).length}</Badge>
+                        </div>
+                      ))}
                     </div>
                   </CardContent>
                 </Card>
@@ -856,10 +828,6 @@ const SuperAdmin = () => {
                       { label: "Active Listings", value: stats.listings?.active || 0, color: "text-emerald-600" },
                       { label: "Pending Review", value: stats.listings?.pending || 0, color: "text-amber-600" },
                       { label: "Total Inquiries", value: stats.inquiries?.total || 0, color: "text-purple-600" },
-                      { label: "Today Listings", value: stats.listings?.today || 0, color: "text-blue-600" },
-                      { label: "This Month", value: stats.listings?.thisMonth || 0, color: "text-emerald-600" },
-                      { label: "Total Users", value: stats.users?.total || 0, color: "text-indigo-600" },
-                      { label: "Total Agents", value: stats.agents?.total || 0, color: "text-amber-600" },
                     ].map(({ label, value, color }) => (
                       <div key={label} className="text-center p-4 bg-muted/50 rounded-xl">
                         <p className={`text-3xl font-bold ${color}`}>{value}</p>
@@ -872,7 +840,7 @@ const SuperAdmin = () => {
             </div>
           )}
 
-          {/* ── SETTINGS ── */}
+          {/* SETTINGS */}
           {activeTab === "settings" && (
             <div className="max-w-2xl space-y-6">
               <Card>
@@ -897,7 +865,7 @@ const SuperAdmin = () => {
         </main>
       </div>
 
-      {/* Create Admin Dialog */}
+      {/* Dialogs */}
       <Dialog open={createAdminDialog} onOpenChange={setCreateAdminDialog}>
         <DialogContent>
           <DialogHeader>
@@ -931,13 +899,12 @@ const SuperAdmin = () => {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => { setCreateAdminDialog(false); setNewAdmin({ name: "", email: "", password: "", phone: "", role: "admin" }); }}>Cancel</Button>
+            <Button variant="outline" onClick={() => setCreateAdminDialog(false)}>Cancel</Button>
             <Button onClick={handleCreateAdmin}>Create Admin</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation Dialog */}
       <Dialog open={deleteDialog.open} onOpenChange={open => setDeleteDialog({ ...deleteDialog, open })}>
         <DialogContent>
           <DialogHeader>

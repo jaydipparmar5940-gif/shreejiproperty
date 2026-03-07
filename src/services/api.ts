@@ -70,6 +70,7 @@ class ApiService {
   }
 
   // ── OTP ─────────────────────────────────────────────────────────────
+
   async sendOTP(phone: string) {
     return this.request<{ expiresIn: number; otp?: string }>('/listings/send-otp', {
       method: 'POST',
@@ -86,6 +87,7 @@ class ApiService {
 
   // ── Document Upload ──────────────────────────────────────────────────
   async uploadDocument(file: File, docType: string, listingId?: string, verificationToken?: string) {
+
     const formData = new FormData();
     formData.append('file', file);
     formData.append('docType', docType);
@@ -105,6 +107,7 @@ class ApiService {
   }
 
   // ── Public Listings ──────────────────────────────────────────────────
+
   async createListing(listingData: PropertyListingData) {
     return this.request<{ id: string; listingId: string }>('/listings', {
       method: 'POST',
@@ -117,6 +120,7 @@ class ApiService {
       Object.entries(params).filter(([_, v]) => v !== undefined) as [string, string][]
     ).toString();
     return this.request<{ listings: PropertyListing[]; pagination: PaginationInfo }>(`/listings?${queryString}`);
+
   }
 
   async getListing(id: string) {
@@ -125,6 +129,7 @@ class ApiService {
 
   async getNearbyListings(lat: number, lng: number, maxDistance = 10) {
     return this.request<{ listings: PropertyListing[] }>(`/listings/nearby/${lat}/${lng}?maxDistance=${maxDistance}`);
+
   }
 
   async submitInquiry(listingId: string, inquiryData: InquiryData) {
@@ -135,6 +140,7 @@ class ApiService {
   }
 
   // ── Admin Auth ───────────────────────────────────────────────────────
+
   async adminLogin(email: string, password: string) {
     return this.request<{ token: string; refreshToken: string; admin: any }>('/admin/login', {
       method: 'POST',
@@ -314,7 +320,7 @@ class ApiService {
   }
 }
 
-// ── Types ─────────────────────────────────────────────────────────────────
+// Types
 
 export interface PropertyListingData {
   propertyType: string;
@@ -333,6 +339,7 @@ export interface PropertyListingData {
   ownership?: { type: string };
   availability?: { status: string };
   contact: { name: string; phone: string; email?: string };
+
   documents?: DocumentInfo[];
   verificationToken?: string;
 }
@@ -370,6 +377,7 @@ export interface PropertyListing {
   analytics?: { views: number; inquiries: number };
   featured?: { isFeatured: boolean; priority: number };
   contact?: { name: string; phone: string; email?: string };
+
   createdAt: string;
   updatedAt: string;
   formattedPrice?: string;
@@ -417,3 +425,4 @@ export interface InquiryData {
 
 const apiService = new ApiService();
 export default apiService;
+

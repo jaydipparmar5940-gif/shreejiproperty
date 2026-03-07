@@ -65,6 +65,7 @@ const connectDB = async (retries = 3, delay = 3000) => {
   console.error('   Fix options:');
   console.error('   1. Atlas: Go to cloud.mongodb.com → Network Access → Allow 0.0.0.0/0');
   console.error('   2. Local: Install MongoDB locally (https://www.mongodb.com/try/download/community)');
+
 };
 
 export default connectDB;

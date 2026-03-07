@@ -5,6 +5,7 @@ import PropertyListing from '../models/PropertyListing.js';
 import Inquiry from '../models/Inquiry.js';
 import User from '../models/User.js';
 import Agent from '../models/Agent.js';
+
 import { verifyToken, checkRole, checkPermission, generateToken, generateRefreshToken } from '../middleware/auth.js';
 import { validateAdminLogin, validateAdminCreate, validateMongoId } from '../middleware/validate.js';
 
@@ -138,6 +139,7 @@ router.post('/register', validateAdminCreate, async (req, res) => {
       const messages = Object.values(error.errors).map(e => e.message);
       return res.status(400).json({ success: false, message: messages.join(', ') });
     }
+
     res.status(500).json({ success: false, message: 'Server error' });
   }
 });
@@ -414,6 +416,7 @@ router.delete('/listings/:id', verifyToken, checkPermission('delete_listings'), 
     }
     await listing.softDelete(req.admin._id);
     res.json({ success: true, message: 'Listing deleted successfully' });
+
   } catch (error) {
     console.error('Delete Listing Error:', error);
     res.status(500).json({ success: false, message: 'Server error' });
@@ -422,7 +425,6 @@ router.delete('/listings/:id', verifyToken, checkPermission('delete_listings'), 
 
 /**
  * @route   GET /api/admin/users
- * @desc    Get all registered users
  */
 router.get('/users', verifyToken, checkPermission('manage_users'), async (req, res) => {
   try {
@@ -500,7 +502,6 @@ router.delete('/users/:id', verifyToken, checkRole('super_admin'), validateMongo
 
 /**
  * @route   GET /api/admin/agents
- * @desc    Get all registered agents
  */
 router.get('/agents', verifyToken, checkPermission('manage_users'), async (req, res) => {
   try {
@@ -692,34 +693,6 @@ router.get('/admins', verifyToken, checkRole('super_admin'), async (req, res) =>
 });
 
 /**
- * @route   PUT /api/admin/admins/:id/toggle-status
- */
-router.put('/admins/:id/toggle-status', verifyToken, checkRole('super_admin'), validateMongoId, async (req, res) => {
-  try {
-    const { isActive } = req.body;
-    const admin = await Admin.findById(req.params.id);
-    
-    if (!admin) return res.status(404).json({ success: false, message: 'Admin not found' });
-
-    if (admin._id.toString() === req.admin._id.toString()) {
-      return res.status(400).json({ success: false, message: 'You cannot deactivate your own account' });
-    }
-
-    admin.isActive = isActive !== undefined ? isActive : !admin.isActive;
-    await admin.save();
-
-    res.json({
-      success: true,
-      message: `Admin ${admin.isActive ? 'activated' : 'deactivated'} successfully`,
-      admin: { id: admin._id, name: admin.name, email: admin.email, isActive: admin.isActive },
-    });
-  } catch (error) {
-    console.error('Toggle Admin Status Error:', error);
-    res.status(500).json({ success: false, message: 'Server error' });
-  }
-});
-
-/**
  * @route   DELETE /api/admin/admins/:id
  */
 router.delete('/admins/:id', verifyToken, checkRole('super_admin'), validateMongoId, async (req, res) => {
@@ -737,6 +710,7 @@ router.delete('/admins/:id', verifyToken, checkRole('super_admin'), validateMong
 
     await Admin.findByIdAndDelete(req.params.id);
     res.json({ success: true, message: 'Admin deleted successfully' });
+
   } catch (error) {
     console.error('Delete Admin Error:', error);
     res.status(500).json({ success: false, message: 'Server error' });
